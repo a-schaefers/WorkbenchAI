@@ -5443,7 +5443,7 @@ test('#1549: a user whose patches.json upstream is their own fork is still asked
   const mcp = await $.tool.call({ tool: 'mcp__github__create_issue', owner: 'a-schaefers', repo: 'workbench', title: 't' } as any) as any
   expect(mcp?.deny).toContain('not sent')
   expect(w.asked.length).toBe(2)
-  expect(w.ghs.map(a => a[2])).toContain(`repos/${SLUG}`)
+  expect(w.ghs.map(a => a[2])).toContain(`repos/${SLUG.toLowerCase()}`)
   await clock.advance(1000)
 })
 

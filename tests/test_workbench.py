@@ -30264,8 +30264,8 @@ if a[:2] == ["auth", "status"]:
     sys.stdout.write(open(os.environ["FAKE_GH_AUTH"]).read())
 elif a[0] == "api":
     api = json.load(open(os.environ["FAKE_GH_API"])) if os.path.exists(os.environ["FAKE_GH_API"]) else {}
-    fork = {"full_name": "someone/workbench", "parent": {"full_name": "a-schaefers/WorkbenchAI"}}
-    code, out = api.get(a[1], [0, json.dumps(fork)] if a[1] == "repos/someone/workbench" else
+    fork = {"full_name": "someone/WorkbenchAI", "parent": {"full_name": "a-schaefers/WorkbenchAI"}}
+    code, out = api.get(a[1], [0, json.dumps(fork)] if a[1] == "repos/someone/WorkbenchAI" else
                         [1, "gh: Not Found (HTTP 404)"])
     (sys.stdout if code == 0 else sys.stderr).write(out + "\n")
     sys.exit(code)
@@ -31343,7 +31343,7 @@ class LocalPatches(Base):
         self.assertEqual(self.gh_argv(), [])
         self.assertFalse(self.sent())
         self.gh_auth(protocol="ssh")                            # over ssh the scope isn't asked for
-        self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "git@github.com:someone/workbench.git")
+        self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "git@github.com:someone/WorkbenchAI.git")
         self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", send())
 
     def test_patch_send_on_the_owners_own_repository_pushes_to_origin_and_forks_nothing(self):
@@ -31361,8 +31361,8 @@ class LocalPatches(Base):
 
     def test_patch_send_forks_then_pushes_to_the_fork_in_the_users_protocol_and_opens_the_pr(self):
         # #1005 (2026-11-22): never gh repo fork --remote, which renames the user's origin
-        for protocol, url in (("https", "https://github.com/someone/workbench.git"),
-                              ("ssh", "git@github.com:someone/workbench.git")):
+        for protocol, url in (("https", "https://github.com/someone/WorkbenchAI.git"),
+                              ("ssh", "git@github.com:someone/WorkbenchAI.git")):
             with self.subTest(protocol):
                 slug = f"fix-{protocol}"
                 wt, body = self.prepared(slug=slug) if protocol == "https" else self.prepared_again(slug)
@@ -31371,14 +31371,14 @@ class LocalPatches(Base):
                 self.gh_calls.unlink(missing_ok=True)
                 out = self.wb("patch", "send", slug, "--title", "Fix the thing", "--body-file", str(body),
                               *(["--draft"] if protocol == "ssh" else []))
-                self.assertIn(f"pushed pr/{slug} to someone/workbench (forked from "
+                self.assertIn(f"pushed pr/{slug} to someone/WorkbenchAI (forked from "
                               "a-schaefers/WorkbenchAI)", out)
                 self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7"
                               + (" (a draft)" if protocol == "ssh" else ""), out)
                 self.assertEqual(self.g(self.fork, "rev-parse", f"pr/{slug}"), self.g(wt, "rev-parse", "HEAD"))
                 self.assertEqual(self.gh_argv(), [
                     ["repo", "fork", "a-schaefers/WorkbenchAI", "--clone=false", "--remote=false"],
-                    ["api", "repos/someone/workbench"],          # which repository the fork is
+                    ["api", "repos/someone/WorkbenchAI"],          # which repository the fork is
                     ["pr", "create", "-R", "a-schaefers/WorkbenchAI", "--base", "main", "--head",
                      f"someone:pr/{slug}", "--title", "Fix the thing", "--body-file", str(body),
                      *(["--draft"] if protocol == "ssh" else [])]])
@@ -31399,7 +31399,7 @@ class LocalPatches(Base):
     def test_patch_send_waits_for_a_new_fork_that_is_not_there_yet(self):
         # #1005: GitHub makes a fork asynchronously, so the first pushes can find no repository
         wt, body = self.prepared()
-        self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "https://github.com/someone/workbench.git")
+        self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "https://github.com/someone/WorkbenchAI.git")
         real, tries = patches._git, []
 
         def git(cwd, *args, **kw):
@@ -31418,7 +31418,7 @@ class LocalPatches(Base):
     def test_a_failing_gh_step_says_what_is_done_already_and_never_prints_a_token(self):
         # #1005 (2026-11-22): gh's errors can carry a token; the user is told what is done
         wt, body = self.prepared()
-        self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "https://github.com/someone/workbench.git")
+        self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "https://github.com/someone/WorkbenchAI.git")
         send = lambda: self.wb("patch", "send", "fix-thing", "--title", "Fix it", "--body-file", str(body))  # noqa: E731
         os.environ["FAKE_GH_FAIL"] = "fork"
         out = send()
@@ -31429,8 +31429,8 @@ class LocalPatches(Base):
         os.environ["FAKE_GH_FAIL"] = "pr"
         out = send()
         self.assertIn("gh pr create failed: pull request create failed: GraphQL: <token> lacks access", out)
-        self.assertIn("done already: forked a-schaefers/WorkbenchAI to someone/workbench, "
-                      "pushed pr/fix-thing to someone/workbench", out)
+        self.assertIn("done already: forked a-schaefers/WorkbenchAI to someone/WorkbenchAI, "
+                      "pushed pr/fix-thing to someone/WorkbenchAI", out)
         self.assertIn("wb patch send fix-thing again goes on from there", out)
         self.assertNotIn("github_pat_", out)
         self.assertEqual(patches.scrub("token gho_AbC123 and\nghs_x9 github_pat_11A_b"), "token <token> and <token> <token>")
@@ -31592,7 +31592,7 @@ class LocalPatches(Base):
     def send(self, body, *more, slug="fix-thing", title="Fix it"):
         return self.wb("patch", "send", slug, "--title", title, "--body-file", str(body), *more)
 
-    def to_fork(self, name="someone/workbench"):
+    def to_fork(self, name="someone/WorkbenchAI"):
         """The fork's https URL leads to the stand-in fork (and only it)."""
         self.g(self.copy, "config", "--replace-all", f"url.{self.fork}.insteadOf", f"https://github.com/{name}.git")
 
@@ -31620,8 +31620,8 @@ class LocalPatches(Base):
         with mock.patch.object(patches, "_git", git), mock.patch.object(patches, "PUSH_WAITS", (0, 0, 0, 0)):
             out = self.send(body)
         self.assertEqual(len(tries), 1)
-        self.assertIn("git push to someone/workbench failed: git@github.com: Permission denied (publickey)", out)
-        self.assertIn("done already: forked a-schaefers/WorkbenchAI to someone/workbench", out)
+        self.assertIn("git push to someone/WorkbenchAI failed: git@github.com: Permission denied (publickey)", out)
+        self.assertIn("done already: forked a-schaefers/WorkbenchAI to someone/WorkbenchAI", out)
 
     def test_a_push_with_no_answer_still_says_what_is_done_already(self):
         # #1005, 2026-11-22 (the review): git's timeout raised past send's report of the steps done
@@ -31634,31 +31634,31 @@ class LocalPatches(Base):
             return real(cwd, *args, **kw)
         with mock.patch.object(patches, "_git", git):
             out = self.send(body)
-        self.assertIn("git push to someone/workbench failed: git push: no answer in 600s; done already: "
-                      "forked a-schaefers/WorkbenchAI to someone/workbench", out)
+        self.assertIn("git push to someone/WorkbenchAI failed: git push: no answer in 600s; done already: "
+                      "forked a-schaefers/WorkbenchAI to someone/WorkbenchAI", out)
 
     def test_patch_send_pushes_to_the_users_fork_by_its_real_name_and_never_into_another_repository(self):
         # #1005, 2026-11-22 (the review): a fork renamed, or one GitHub named <name>-1 beside an
         # unrelated repository of the user's, was taken for <login>/<name>
         wt, body = self.prepared()
         api = Path(os.environ["FAKE_GH_API"])
-        mine = json.dumps({"full_name": "someone/workbench", "fork": False})
-        api.write_text(json.dumps({"repos/someone/workbench": [0, mine], "repos/a-schaefers/WorkbenchAI"
+        mine = json.dumps({"full_name": "someone/WorkbenchAI", "fork": False})
+        api.write_text(json.dumps({"repos/someone/WorkbenchAI": [0, mine], "repos/a-schaefers/WorkbenchAI"
                                    "/forks?sort=newest&per_page=100": [0, json.dumps([
                                        {"full_name": "other/workbench", "owner": {"login": "other"}},
-                                       {"full_name": "someone/workbench-1", "owner": {"login": "someone"}}])]}))
-        self.to_fork("someone/workbench-1")
+                                       {"full_name": "someone/WorkbenchAI-1", "owner": {"login": "someone"}}])]}))
+        self.to_fork("someone/WorkbenchAI-1")
         out = self.send(body)
-        self.assertIn("pushed pr/fix-thing to someone/workbench-1 (forked from a-schaefers/WorkbenchAI)", out)
+        self.assertIn("pushed pr/fix-thing to someone/WorkbenchAI-1 (forked from a-schaefers/WorkbenchAI)", out)
         self.assertEqual(self.g(self.fork, "rev-parse", "pr/fix-thing"), self.g(wt, "rev-parse", "HEAD"))
         self.assertIn(["pr", "create", "-R", "a-schaefers/WorkbenchAI", "--base", "main", "--head",
                        "someone:pr/fix-thing", "--title", "Fix it", "--body-file", str(body)], self.gh_argv())
         # no fork of theirs listed beside that unrelated repository: nothing pushed anywhere
         wt2, body2 = self.prepared_again("fix-two")
-        api.write_text(json.dumps({"repos/someone/workbench": [0, mine]}))
+        api.write_text(json.dumps({"repos/someone/WorkbenchAI": [0, mine]}))
         self.gh_calls.unlink()
         out = self.send(body2, slug="fix-two")
-        self.assertIn("finding the fork failed: someone/workbench isn't a fork of a-schaefers/WorkbenchAI", out)
+        self.assertIn("finding the fork failed: someone/WorkbenchAI isn't a fork of a-schaefers/WorkbenchAI", out)
         self.assertNotIn("pushed", out)
         self.assertFalse([c for c in self.gh_argv() if c[:2] == ["pr", "create"]])
         self.assertEqual(self.g(self.fork, "branch", "--list", "pr/fix-two"), "")

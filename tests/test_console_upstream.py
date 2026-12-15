@@ -339,7 +339,7 @@ class Sends(Lines):
         git(self.clone, "switch", "-q", "-c", "local", "--track", "origin/main")
         git(self.clone, "remote", "set-url", "origin", URL)
         git(self.clone, "config", f"url.{self.origin}.insteadOf", URL)
-        git(self.clone, "config", f"url.{self.fork}.insteadOf", "https://github.com/someone/workbench.git")
+        git(self.clone, "config", f"url.{self.fork}.insteadOf", "https://github.com/someone/WorkbenchAI.git")
         self.bindir = bindir = tmp / "fakebin"
         bindir.mkdir()
         (bindir / "gh").write_text(f"#!{sys.executable}\n" + tw.FAKE_GH)
@@ -376,10 +376,10 @@ class Sends(Lines):
         self.assertIn("repo=a-schaefers/WorkbenchAI", line)
         quiet(patches.send, self.clone, "clone", "fix-thing", tc.TITLE, str(body))
         self.assertEqual(self.one("N", "patch", "forked on GitHub"),
-                         "forked on GitHub repo=a-schaefers/WorkbenchAI url=github.com/someone/workbench")
+                         "forked on GitHub repo=a-schaefers/WorkbenchAI url=github.com/someone/WorkbenchAI")
         self.assertEqual(self.one("N", "patch", "pushed to GitHub"),
-                         f"pushed to GitHub repo=someone/workbench branch=pr/fix-thing sha={head[:12]} "
-                         "url=github.com/someone/workbench forked_from=a-schaefers/WorkbenchAI")
+                         f"pushed to GitHub repo=someone/WorkbenchAI branch=pr/fix-thing sha={head[:12]} "
+                         "url=github.com/someone/WorkbenchAI forked_from=a-schaefers/WorkbenchAI")
         self.assertEqual(self.one("N", "patch", "pull request opened"),
                          "pull request opened repo=a-schaefers/WorkbenchAI base=main head=pr/fix-thing "
                          "url=github.com/a-schaefers/WorkbenchAI/pull/7")
@@ -395,8 +395,8 @@ class Sends(Lines):
         self.assertNotIn("github_pat_", str(caught.exception))
         line = self.one("N", "patch", "send failed")
         self.assertIn('step="gh pr create" repo=a-schaefers/WorkbenchAI branch=pr/fix-thing', line)
-        self.assertIn('done="forked a-schaefers/WorkbenchAI to someone/workbench; pushed pr/fix-thing to '
-                      'someone/workbench"', line)
+        self.assertIn('done="forked a-schaefers/WorkbenchAI to someone/WorkbenchAI; pushed pr/fix-thing to '
+                      'someone/WorkbenchAI"', line)
         self.assertEqual([ln for ln in self.said("N", "patch") if ln.startswith("pull request opened")], [])
         self.clean("github_pat_", "11ABCDEF_xyz789")
 
