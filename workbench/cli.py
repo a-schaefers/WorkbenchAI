@@ -13531,8 +13531,9 @@ def setup_done() -> None:
 
 def _tool_version(argv: list[str]) -> tuple[bool, str]:
     began = _STOPWATCH()
+    env = {k: v for k, v in os.environ.items() if k != "BUN_BE_BUN"}
     try:
-        r = subprocess.run([*argv, "--version"], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([*argv, "--version"], capture_output=True, text=True, timeout=30, env=env)
         _log_child([*argv, "--version"], began, r)
         return r.returncode == 0, r.stdout.strip() or r.stderr.strip()
     except (OSError, subprocess.TimeoutExpired) as e:

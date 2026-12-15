@@ -1349,6 +1349,7 @@ def plugin_off(env) -> dict:
     (kept); content that doesn't parse is left for OpenCode to refuse."""
     from .ocplugin import PLUGIN_OFF  # ocplugin imports this module
     env = dict(env)
+    env.pop("BUN_BE_BUN", None)  # transcript.export/sessions call plugin_off without _opencode_env (2026-12-14)
     raw = env.get("OPENCODE_CONFIG_CONTENT")
     try:
         content = json.loads(_strip_jsonc(raw)) if raw else {}

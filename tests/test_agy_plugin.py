@@ -1560,8 +1560,10 @@ class BunBeBunStripped(unittest.TestCase):
                 "WB_HOME": str(wb_home),
             }):
                 self.assertEqual(runner.opencode_version(), (2, 5))
+                self.assertEqual(cli._tool_version([str(fake)]), (True, "opencode v2.5.1"))
                 self.assertIn("BUN_BE_BUN", runner.DRIVER_ENV)
                 self.assertNotIn("BUN_BE_BUN", context.detached_env())
+                self.assertNotIn("BUN_BE_BUN", models.plugin_off({"BUN_BE_BUN": "1"}))
                 _, oc_env = models._opencode_env()
                 self.assertNotIn("BUN_BE_BUN", oc_env)
                 with self.assertRaises(SystemExit) as ctx:
