@@ -1537,5 +1537,38 @@ class TestPruneCopiesLiveCwd(unittest.TestCase):
         self.assertTrue(copy_c.is_dir())
 
 
+class BunBeBunStripped(unittest.TestCase):
+    """Regression (2026-12-14): agy-plugin/bin/run exports BUN_BE_BUN=1 when running via opencode;
+    wb and runner must never pass it to opencode children (where it prints Bun's 1.x version)."""
+
+    def test_opencode_version_and_child_envs_strip_bun_be_bun(self):
+        from workbench import cli, context, models, runner
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            fake = root / "opencode"
+            fake.write_text(
+                "#!/bin/sh\n"
+                'if [ "${BUN_BE_BUN:-}" = "1" ]; then echo "1.4.4"; else echo "opencode v2.5.1"; fi\n'
+            )
+            fake.chmod(0o755)
+            wb_home = root / "wb-home"
+
+            with mock.patch.dict(os.environ, {
+                "BUN_BE_BUN": "1",
+                "WB_OPENCODE_BIN": str(fake),
+                "WB_HOME": str(wb_home),
+            }):
+                self.assertEqual(runner.opencode_version(), (2, 5))
+                self.assertIn("BUN_BE_BUN", runner.DRIVER_ENV)
+                self.assertNotIn("BUN_BE_BUN", context.detached_env())
+                _, oc_env = models._opencode_env()
+                self.assertNotIn("BUN_BE_BUN", oc_env)
+                with self.assertRaises(SystemExit) as ctx:
+                    cli.main(["--version"])
+                self.assertEqual(ctx.exception.code, 0)
+                self.assertNotIn("BUN_BE_BUN", os.environ)
+
+
 if __name__ == "__main__":
     unittest.main()

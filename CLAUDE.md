@@ -214,7 +214,7 @@ children only: `web` stamps `by: "web"`, `web:<name>` a delegate's, #1724); the 
 `WB_USER_PYTHONPATH`; a scheduled fire's `WB_SCHEDULE` (its driver's `wb accept` never merges; a headless thread's `WB_HEADLESS` too: `store.unattended`); `wb shot`'s `WB_SHOT_OUT`, `WB_SHOT_VIEWPORT`;
 the hosts' marks and sessions, `CLAUDECODE`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_PID`, `OPENCODE_SESSION_ID`,
 `ANTIGRAVITY_*`, `AI_AGENT`, `AGENT` (*Hosts*). A driver's `OPENCODE_SESSION_ID`, `OPENCODE`, `AGENT`, `AI_AGENT`, `OPENCODE_TERMINAL`,
-`WB_DRIVER`, `OPENCODE_CLIENT`, `OPENCODE_PRINT_LOGS` and `ANTIGRAVITY_*` never reach an agent (`runner.DRIVER_ENV`). Tests only: `WB_OPENCODE_BIN`,
+`WB_DRIVER`, `OPENCODE_CLIENT`, `OPENCODE_PRINT_LOGS`, `BUN_BE_BUN` and `ANTIGRAVITY_*` never reach an agent (`runner.DRIVER_ENV`). Tests only: `WB_OPENCODE_BIN`,
 `WB_FAKE_MODELS`, `WB_FAKE_GPU_GB`, `WB_FAKE_CATALOG` (the fake's OpenCode catalog), `WB_FAKE_API`
 (an API model's state in the fake: `nokey`, `auth`, `quota`, `ratelimit`, `down`), `WB_TEST_SHARD`,
 `WB_TEST_HANG_SECS`.

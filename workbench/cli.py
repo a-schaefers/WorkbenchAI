@@ -15482,6 +15482,7 @@ def _record(raw: list[str], seen: dict, code: int, crash, secs: float) -> None:
 def main(argv=None):
     store.absolute_env()  # before anything reads a path from the environment or a child inherits it
     gitops.drop_repo_env()  # a git hook's GIT_INDEX_FILE, a vcsh shell's GIT_DIR: never ours (#798)
+    os.environ.pop("BUN_BE_BUN", None)  # agy-plugin/bin/run's Bun mode must never reach opencode children (2026-12-14)
     raw = list(sys.argv[1:] if argv is None else argv)
     if raw[:1] == ["complete"]:  # the shells' live names (bin/wb starts it before this import)
         from . import completion  # every TAB: nothing logged, nothing more imported (2026-12-06)

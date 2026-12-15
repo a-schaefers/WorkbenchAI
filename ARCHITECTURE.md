@@ -16916,8 +16916,10 @@ with zero npm dependencies and strict ES2023 types checked via
   `/workbench` `SKILL.md` and `references/*.md` on demand when `[workbench-mode]` is active.
 - **wb runner** (`wb.ts`): `OWN` (`../bin/wb`), `findWb`, `wbEnv`, `wbHome`, and `sessionRunner`,
   which sets `ANTIGRAVITY_AGENT=1` and `ANTIGRAVITY_CONVERSATION_ID` to the active conversation and
-  strips `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, `OPENCODE_SESSION_ID`, `WB_TASK`, and
-  `ANTIGRAVITY_SOURCE_METADATA` so `store.agy_session` attributes calls cleanly.
+  strips `BUN_BE_BUN`, `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, `OPENCODE_SESSION_ID`, `WB_TASK`, and
+  `ANTIGRAVITY_SOURCE_METADATA` so `store.agy_session` attributes calls cleanly and `bin/run`'s Bun mode
+  never leaks to `wb` or its `opencode` children (`mcpWbRunner`, `driverWbRunner`, `defaultPaneDeps`, and
+  `wb`/`runner` strip `BUN_BE_BUN` too).
 - **Rendered & split `/workbench` procedure & top-level command skills** (`skill.ts`, `cli.ts render-skill <outDir>` & `render-commands <outDir> [--flows <json>]`):
   rewrites `skill/workbench/` via `AGY` (`mod/hooks/story.ts`) and `HOST_LINES` for `agy`
   (`mcp_workbench_wb_*` tools, `run_command` with `WaitMsBeforeAsync: 500` for background waits,

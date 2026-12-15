@@ -547,6 +547,7 @@ export function mcpWbRunner(
       if (typeof v === 'string') env[k] = v
     }
     for (const k of [
+      'BUN_BE_BUN',
       'CLAUDECODE',
       'CLAUDE_PID',
       'CLAUDE_CODE_SESSION_ID',

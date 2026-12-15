@@ -1333,6 +1333,7 @@ def _opencode_env() -> tuple[Path, dict]:
     where = store.home()
     where.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "PWD": str(where), "OPENCODE_DISABLE_PROJECT_CONFIG": "1"}
+    env.pop("BUN_BE_BUN", None)  # agy-plugin/bin/run's Bun mode never turns opencode into Bun (2026-12-14)
     if os.environ.get("WB_OPENCODE_CONFIG"):
         env["OPENCODE_CONFIG"] = os.environ["WB_OPENCODE_CONFIG"]
     return where, plugin_off(env)

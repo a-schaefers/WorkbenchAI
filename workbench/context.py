@@ -3200,6 +3200,7 @@ def detached_env() -> dict:
     """The environment for a detached workbench process: `PYTHONPATH` the package root, and the
     caller's own kept in USER_PYTHONPATH (already kept, when wb runs inside one: a bench replay)."""
     env = {**os.environ, "PYTHONPATH": str(PKG_ROOT), "WB_HOME": str(store.home())}
+    env.pop("BUN_BE_BUN", None)  # agy-plugin/bin/run's Bun mode never reaches detached runners (2026-12-14)
     env[USER_PYTHONPATH] = os.environ.get(USER_PYTHONPATH, os.environ.get("PYTHONPATH", ""))
     return env
 

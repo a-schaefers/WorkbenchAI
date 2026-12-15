@@ -25,6 +25,9 @@ import {
   type McpDeps,
 } from '../mcp.ts'
 import { handleConsentHook, handlePreToolUse, defaultConsentDeps, type ConsentDeps } from '../consent.ts'
+import { driverWbRunner } from '../driver.ts'
+import { defaultPaneDeps } from '../pane.ts'
+import { sessionRunner, wbEnv } from '../wb.ts'
 import { gatedChange, parseVerdicts } from '../../mod/hooks/verdicts.ts'
 
 const FIXTURE_PATH = fileURLToPath(new URL('../../tests/fixtures/route_dry_run.json', import.meta.url))
@@ -1245,4 +1248,37 @@ test('findHostAgy on Linux keeps empty arguments in cmdline and drops only its f
   // A cmdline with no argv[0] is no host: the walk goes on to the parent.
   files.set('/proc/400/cmdline', '\0--mode\0')
   expect(findHostAgy(400, readText)).toBeNull()
+})
+
+test('wb runners strip BUN_BE_BUN so bin/run opencode runtime never leaks into wb children', async () => {
+  // Regression (2026-12-14): agy-plugin/bin/run exports BUN_BE_BUN=1 when WB_AGY_RUNTIME is opencode;
+  // leaking it to wb made `opencode --version` print Bun's 1.x version and broke `wb start`.
+  expect(wbEnv({}, { HOME: '/tmp', BUN_BE_BUN: '1' }).BUN_BE_BUN).toBeUndefined()
+
+  const home = mkdtempSync(join('/tmp', 'agy-bun-env-'))
+  try {
+    const probeBin = join(home, 'probe-wb.sh')
+    writeFileSync(probeBin, '#!/bin/sh\nprintf "BUN_BE_BUN=%s\\n" "${BUN_BE_BUN:-unset}"\n', 'utf8')
+    chmodSync(probeBin, 0o755)
+    const dirtyEnv = { PATH: process.env.PATH, HOME: home, WB_HOME: home, WB_BIN: probeBin, BUN_BE_BUN: '1' }
+
+    const mcpRes = await mcpWbRunner(dirtyEnv)(['status'], { session: 'conv-bun' })
+    expect(mcpRes.code).toBe(0)
+    expect(mcpRes.out.trim()).toBe('BUN_BE_BUN=unset')
+
+    const sessRes = await sessionRunner({}, dirtyEnv)(['status'], { session: 'conv-bun' })
+    expect(sessRes.ok).toBe(true)
+    expect(sessRes.out.trim()).toBe('BUN_BE_BUN=unset')
+
+    const drvRes = await driverWbRunner(dirtyEnv)(['status'], { session: 'conv-bun' })
+    expect(drvRes.code).toBe(0)
+    expect(drvRes.out.trim()).toBe('BUN_BE_BUN=unset')
+
+    const paneDeps = defaultPaneDeps(['--cwd', home], dirtyEnv)
+    const paneRes = await paneDeps.run(['status'])
+    expect(paneRes.code).toBe(0)
+    expect(paneRes.stdout.trim()).toBe('BUN_BE_BUN=unset')
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
 })
