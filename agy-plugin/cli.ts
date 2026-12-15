@@ -17,6 +17,10 @@ import { COMMAND_SKILLS, readSkill, render, renderCommandSkill, renderFlowSkill,
 import { renderStatusLine, type StatusLineInput } from './statusline.ts'
 import { findWb } from './wb.ts'
 
+// bin/run exports BUN_BE_BUN=1 when WB_AGY_RUNTIME is opencode; once Bun boots cli.ts, nothing
+// spawned from this process may inherit it (2026-12-14).
+delete process.env.BUN_BE_BUN
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
 
 async function readStdin(): Promise<string> {

@@ -13531,8 +13531,9 @@ def setup_done() -> None:
 
 def _tool_version(argv: list[str]) -> tuple[bool, str]:
     began = _STOPWATCH()
+    env = {k: v for k, v in os.environ.items() if k != "BUN_BE_BUN"}
     try:
-        r = subprocess.run([*argv, "--version"], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([*argv, "--version"], capture_output=True, text=True, timeout=30, env=env)
         _log_child([*argv, "--version"], began, r)
         return r.returncode == 0, r.stdout.strip() or r.stderr.strip()
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -15482,6 +15483,7 @@ def _record(raw: list[str], seen: dict, code: int, crash, secs: float) -> None:
 def main(argv=None):
     store.absolute_env()  # before anything reads a path from the environment or a child inherits it
     gitops.drop_repo_env()  # a git hook's GIT_INDEX_FILE, a vcsh shell's GIT_DIR: never ours (#798)
+    os.environ.pop("BUN_BE_BUN", None)  # agy-plugin/bin/run's Bun mode must never reach opencode children (2026-12-14)
     raw = list(sys.argv[1:] if argv is None else argv)
     if raw[:1] == ["complete"]:  # the shells' live names (bin/wb starts it before this import)
         from . import completion  # every TAB: nothing logged, nothing more imported (2026-12-06)

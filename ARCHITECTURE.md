@@ -3392,9 +3392,10 @@ design's plugin mark: a `wb start` from an OpenCode session's shell handed every
 the driver's session; the agent's own OpenCode sets each again in its shells for its own session,
 `AI_AGENT` only when unset, so Claude Code's `claude-code_…` named the agents' shells Claude Code's;
 and what other drivers put in `process.env`, the shell tool's base: `OPENCODE_CLIENT` (`opencode acp`'s
-`acp`, Desktop's `desktop`, which the agent's OpenCode took as its app name, in its User-Agent to providers)
-and `OPENCODE_PRINT_LOGS` (a `--print-logs` driver's: the agent's `run --standalone` then wrote its server's
-whole log, the round's prompt in it, to `runner.log` every round);
+`acp`, Desktop's `desktop`, which the agent's OpenCode took as its app name, in its User-Agent to providers),
+`OPENCODE_PRINT_LOGS` (a `--print-logs` driver's: the agent's `run --standalone` then wrote its server's
+whole log, the round's prompt in it, to `runner.log` every round) and `BUN_BE_BUN` (`agy-plugin/bin/run`'s
+OpenCode-as-Bun flag, 2026-12-14);
 kept: Desktop's `OPENCODE_EXPERIMENTAL_ICON_DISCOVERY` and `OPENCODE_EXPERIMENTAL_FILEWATCHER`, which 2.4.1
 reads neither of (flags come through `OPENCODE_FLAGS`), `TERM`, and `NO_PROXY` with the loopback hosts, which OpenCode adds to its own; the server's
 `OPENCODE_PASSWORD` and `OPENCODE_SERVER_PASSWORD` never reach a shell, OpenCode's `Env.session`
@@ -16916,8 +16917,10 @@ with zero npm dependencies and strict ES2023 types checked via
   `/workbench` `SKILL.md` and `references/*.md` on demand when `[workbench-mode]` is active.
 - **wb runner** (`wb.ts`): `OWN` (`../bin/wb`), `findWb`, `wbEnv`, `wbHome`, and `sessionRunner`,
   which sets `ANTIGRAVITY_AGENT=1` and `ANTIGRAVITY_CONVERSATION_ID` to the active conversation and
-  strips `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, `OPENCODE_SESSION_ID`, `WB_TASK`, and
-  `ANTIGRAVITY_SOURCE_METADATA` so `store.agy_session` attributes calls cleanly.
+  strips `BUN_BE_BUN`, `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, `OPENCODE_SESSION_ID`, `WB_TASK`, and
+  `ANTIGRAVITY_SOURCE_METADATA` so `store.agy_session` attributes calls cleanly and `bin/run`'s Bun mode
+  never leaks to `wb` or its `opencode` children (`cli.ts`, `mcpWbRunner`, `driverWbRunner`, `defaultPaneDeps`, and
+  `wb`/`runner` strip `BUN_BE_BUN` too).
 - **Rendered & split `/workbench` procedure & top-level command skills** (`skill.ts`, `cli.ts render-skill <outDir>` & `render-commands <outDir> [--flows <json>]`):
   rewrites `skill/workbench/` via `AGY` (`mod/hooks/story.ts`) and `HOST_LINES` for `agy`
   (`mcp_workbench_wb_*` tools, `run_command` with `WaitMsBeforeAsync: 500` for background waits,
@@ -21439,7 +21442,7 @@ doc needs its own `!/` line).
 - **`runner.DRIVER_ENV`** ↔ what OpenCode's shell tool sets on every command (2.4.1: `AGENT`, `OPENCODE`,
   `AI_AGENT`, `OPENCODE_SESSION_ID` in core/src/tool/plugin/shell.ts, `OPENCODE_TERMINAL` in core/src/shell.ts)
   and what a driver process puts in `process.env` (`opencode acp`'s and Desktop's `OPENCODE_CLIENT`, `--print-logs`'s
-  `OPENCODE_PRINT_LOGS`: dropped; Desktop's `OPENCODE_EXPERIMENTAL_ICON_DISCOVERY` and `_FILEWATCHER`: kept, read by
+  `OPENCODE_PRINT_LOGS`, `agy-plugin/bin/run`'s `BUN_BE_BUN`: dropped; Desktop's `OPENCODE_EXPERIMENTAL_ICON_DISCOVERY` and `_FILEWATCHER`: kept, read by
   nothing in 2.4.1) → the fake's `shell_marks` (tests/fake_opencode.py), `store.caller_kind` (WB_TASK first), and RealOpenCodeRun's
   driver test (#1310): re-check on each OpenCode bump. And agy's (`store.ANTIGRAVITY_ENV`, re-exported as
   `runner.ANTIGRAVITY_ENV`: the ten `ANTIGRAVITY_*` agy 1.5.21 sets on every `run_command` shell,

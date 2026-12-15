@@ -33,8 +33,13 @@ export function optionEnv(options: Options): Record<string, string> {
   return Object.fromEntries(Object.entries(env).filter((e): e is [string, string] => typeof e[1] === 'string'))
 }
 
-export const wbEnv = (options: Options, base: Record<string | number, string | undefined> = process.env): Record<string, string | undefined> =>
-  ({ ...(base as Record<string, string | undefined>), ...optionEnv(options) })
+export const wbEnv = (options: Options, base: Record<string | number, string | undefined> = process.env): Record<string, string | undefined> => {
+  // bin/run exports BUN_BE_BUN=1 when WB_AGY_RUNTIME is opencode so it runs cli.ts as Bun;
+  // never leak it to wb children, where it turns `opencode --version` into Bun's 1.x version (2026-12-14).
+  const out: Record<string, string | undefined> = { ...(base as Record<string, string | undefined>), ...optionEnv(options) }
+  delete out.BUN_BE_BUN
+  return out
+}
 
 export function findWb(
   options: Options,
@@ -87,6 +92,7 @@ export function sessionRunner(
       if (typeof v === 'string') env[k] = v
     }
     for (const k of [
+      'BUN_BE_BUN',
       'CLAUDECODE',
       'CLAUDE_PID',
       'CLAUDE_CODE_SESSION_ID',

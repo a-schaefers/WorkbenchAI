@@ -1333,6 +1333,7 @@ def _opencode_env() -> tuple[Path, dict]:
     where = store.home()
     where.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "PWD": str(where), "OPENCODE_DISABLE_PROJECT_CONFIG": "1"}
+    env.pop("BUN_BE_BUN", None)  # agy-plugin/bin/run's Bun mode never turns opencode into Bun (2026-12-14)
     if os.environ.get("WB_OPENCODE_CONFIG"):
         env["OPENCODE_CONFIG"] = os.environ["WB_OPENCODE_CONFIG"]
     return where, plugin_off(env)
@@ -1348,6 +1349,7 @@ def plugin_off(env) -> dict:
     (kept); content that doesn't parse is left for OpenCode to refuse."""
     from .ocplugin import PLUGIN_OFF  # ocplugin imports this module
     env = dict(env)
+    env.pop("BUN_BE_BUN", None)  # transcript.export/sessions call plugin_off without _opencode_env (2026-12-14)
     raw = env.get("OPENCODE_CONFIG_CONTENT")
     try:
         content = json.loads(_strip_jsonc(raw)) if raw else {}

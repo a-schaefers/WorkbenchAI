@@ -358,7 +358,7 @@ export function defaultPaneDeps(argv: readonly string[], env: Record<string, str
   const cwd = argOf(argv, '--cwd') || process.cwd()
   const child: Record<string, string> = Object.fromEntries(
     Object.entries(env).filter((e): e is [string, string] => typeof e[1] === 'string'))
-  for (const k of ['CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_CODE_SESSION_ID', 'OPENCODE', 'OPENCODE_SESSION_ID', 'WB_TASK',
+  for (const k of ['BUN_BE_BUN', 'CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_CODE_SESSION_ID', 'OPENCODE', 'OPENCODE_SESSION_ID', 'WB_TASK',
     'ANTIGRAVITY_CLI_ALIAS', 'ANTIGRAVITY_AGENT', 'ANTIGRAVITY_CONVERSATION_ID', 'ANTIGRAVITY_SOURCE_METADATA', 'AI_AGENT', 'AGENT']) {
     delete child[k]
   }

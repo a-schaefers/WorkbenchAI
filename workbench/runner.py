@@ -230,8 +230,11 @@ OPENCODE_GET = ("curl -fsSL https://opencode.ai/v2/install | bash (on 1.x: openc
 def opencode_version() -> tuple[int, int] | None:
     """OpenCode's major and minor version, or None when it doesn't run or say."""
     cmd, began = [*opencode_bin(), "--version"], time.monotonic()
+    # BUN_BE_BUN=1 (exported by agy-plugin/bin/run when running on opencode) makes OpenCode act as
+    # Bun and print Bun's 1.x version instead of OpenCode 2.x (2026-12-14).
+    env = {k: v for k, v in os.environ.items() if k != "BUN_BE_BUN"}
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30, env=env)
     except (OSError, subprocess.TimeoutExpired) as e:
         console.detail(speaker(), console.argv(cmd), err=console.err(e), ms=_ms(began))
         return None
@@ -980,7 +983,7 @@ CLAUDE_CODE_OFF = ("OPENCODE_DISABLE_CLAUDE_CODE", "OPENCODE_DISABLE_CLAUDE_CODE
 # loopback (its CSRF token SECRET_ENV already drops by name, and it is listed here all the same).
 ANTIGRAVITY_ENV = store.ANTIGRAVITY_ENV
 DRIVER_ENV = ("OPENCODE_SESSION_ID", "OPENCODE", "AGENT", "AI_AGENT", "OPENCODE_TERMINAL", "WB_DRIVER",
-              "OPENCODE_CLIENT", "OPENCODE_PRINT_LOGS", *ANTIGRAVITY_ENV)
+              "OPENCODE_CLIENT", "OPENCODE_PRINT_LOGS", "BUN_BE_BUN", *ANTIGRAVITY_ENV)
 
 
 def env_kept(name: str, value: str, through: set) -> bool:
@@ -8608,6 +8611,7 @@ def main():
     _RUNNER = True  # from its first line on: this process's lines are a runner's (speaker)
     store.absolute_env()
     gitops.drop_repo_env()  # the caller's repository variables, for the agent too (#798)
+    os.environ.pop("BUN_BE_BUN", None)  # agy-plugin/bin/run's Bun mode never reaches opencode (2026-12-14)
     task = store.Task(sys.argv[1])
     lock = _one_runner(task)  # noqa: F841 (held until the process exits)
     if lock is None:
