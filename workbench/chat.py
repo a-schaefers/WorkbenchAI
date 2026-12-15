@@ -7570,7 +7570,7 @@ def connect_blocks(url: str, mcp: str, skill: str) -> dict:
         "skill_client": (f"export WORKBENCH_URL={url} WORKBENCH_TOKEN_FILE={tf}\n"
                          f"python3 {q(str(Path(skill) / 'scripts' / 'ask_workbench.py'))} \"status?\""),
         "wb": "wb status\nwb server token list\nwb server token add {name} --as-user   # in your own terminal",
-        "mod": "claude plugin marketplace add a-schaefers/workbench\nclaude plugin install workbench@workbench",
+        "mod": "claude plugin marketplace add a-schaefers/WorkbenchAI\nclaude plugin install workbench@workbench",
         "opencode_plugin": "wb setup --opencode",
         # the model and effort a conversation in this directory's project runs on (2026-12-05): the
         # choices, then a model, then an effort, each from the next turn. `<model>` and `<effort>` are the

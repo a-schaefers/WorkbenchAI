@@ -4960,7 +4960,7 @@ test('Claude\'s own calls in a task\'s worktree are kept for wb as they begin, e
 
 // The upstream gate's world (#1005): the patch clone, the user's project, a developer's own clone
 // of upstream, each with its origin; a dialog answered with `answer` (null: dismissed, or -p)
-const SLUG = 'a-schaefers/workbench'
+const SLUG = 'a-schaefers/WorkbenchAI'
 const UPSTREAM_JSON = '/home/u/.config/workbench/upstream.json'  // beside routes.json (upstream.path)
 const SOURCE = '/home/u/.local/share/workbench/source'
 const MARKET = '/home/u/.claude/plugins/marketplaces/workbench'
@@ -5228,13 +5228,13 @@ test('#1763: an "always ask: github" line over Automatic asks before a post, as 
   await $.session.start({ cwd: SOURCE, surface: 'terminal', isInteractive: true })
   await clock.advance(1000)
   const call = async (e: Record<string, unknown>) => ((await $.tool.call(e as any)) as any).deny as string | undefined
-  const issue = { tool: 'Bash', command: 'gh issue create -R a-schaefers/workbench --title t --body-file b.md' }
+  const issue = { tool: 'Bash', command: 'gh issue create -R a-schaefers/WorkbenchAI --title t --body-file b.md' }
   const verdict = (ask: boolean) => JSON.stringify({ github: { ask, why: ask ? 'your line in How you work: always ask' : 'your line in How you work: never ask' } })
   files[UPSTREAM_JSON] = JSON.stringify({ mode: 'auto' })
   w.asks = verdict(true)
   expect(await call(issue)).toBeTruthy()                            // asked, and "Don't send"
   expect(w.asked.length).toBe(1)
-  expect(w.asked[0]).toContain('gh issue create -R a-schaefers/workbench')
+  expect(w.asked[0]).toContain('gh issue create -R a-schaefers/WorkbenchAI')
   files[UPSTREAM_JSON] = JSON.stringify({ mode: 'auto', at: 'wb cannot say' })  // the verdict's cache reads the file's size
   w.asks = ''
   expect(await call(issue)).toBeUndefined()                         // wb can't say: the file's auto
@@ -5412,8 +5412,9 @@ test('upstream\'s maintainer\'s own Claude is never asked to write to it, even f
     expect([command, await bash(command)]).toEqual([command, undefined])
   expect(w.asked).toEqual([])
   // gh asked once for the session, of each name upstream answers to (#1549)
-  expect(w.ghs).toEqual([['gh', 'api', `repos/${SLUG}`, '--jq', '.permissions.push'],
-    ['gh', 'api', 'repos/a-schaefers/claudes-workbench', '--jq', '.permissions.push']])
+  expect(w.ghs).toEqual([['gh', 'api', `repos/${SLUG.toLowerCase()}`, '--jq', '.permissions.push'],
+    ['gh', 'api', 'repos/a-schaefers/claudes-workbench', '--jq', '.permissions.push'],
+    ['gh', 'api', 'repos/a-schaefers/workbench', '--jq', '.permissions.push']])
   const mcp = await $.tool.call({ tool: 'mcp__github__add_issue_comment', owner: 'a-schaefers', repo: 'workbench', body: 'x' } as any) as any
   expect(mcp?.deny).toBeUndefined()
   // wb patch send checks the dialog's yes itself (send-ok.json): still asked
@@ -5426,13 +5427,13 @@ test('upstream\'s maintainer\'s own Claude is never asked to write to it, even f
 test('#1549: a user whose patches.json upstream is their own fork is still asked before a gh or MCP write to the maintainer\'s repository', async ($, on) => {
   // 2026-11-26: a contributor's clone of their fork records it as upstream (patches.note_install),
   // and they can push to it: the exemption asked gh of that slug alone, so their Claude's writes to
-  // a-schaefers/workbench from any other directory went out with no dialog
+  // a-schaefers/WorkbenchAI from any other directory went out with no dialog
   const clock = mock.clock(on, { now: 1_800_000_000_000 })
   const files: Record<string, string> = {}
   fakeTasks(on, files, [])
   const w = upstreamWorld(on, files)
   files['/wb/patches.json'] = JSON.stringify({ source: SOURCE, upstream: 'someuser/workbench' })
-  w.pushBy = { 'someuser/workbench': 'true', [SLUG]: 'false', 'a-schaefers/claudes-workbench': 'false' }
+  w.pushBy = { 'someuser/workbench': 'true', [SLUG.toLowerCase()]: 'false', 'a-schaefers/claudes-workbench': 'false', 'a-schaefers/workbench': 'false' }
   w.cwd = '/home/u/project'
   await $.session.start({ cwd: w.cwd, surface: 'terminal', isInteractive: true })
   await clock.advance(1000)
@@ -5442,7 +5443,7 @@ test('#1549: a user whose patches.json upstream is their own fork is still asked
   const mcp = await $.tool.call({ tool: 'mcp__github__create_issue', owner: 'a-schaefers', repo: 'workbench', title: 't' } as any) as any
   expect(mcp?.deny).toContain('not sent')
   expect(w.asked.length).toBe(2)
-  expect(w.ghs.map(a => a[2])).toContain(`repos/${SLUG}`)
+  expect(w.ghs.map(a => a[2])).toContain(`repos/${SLUG.toLowerCase()}`)
   await clock.advance(1000)
 })
 
@@ -5539,7 +5540,7 @@ test('a tracked repo\'s maintainer is never asked about it, and Workbench\'s mai
   const w = upstreamWorld(on, files)
   trackClones(files, { [SKILLS]: SKILLS_REPO, '/home/u/repos/theirs': 'other/theirs' })
   files[UPSTREAM_JSON] = JSON.stringify({ mode: 'daily' })
-  w.pushBy = { [SKILLS_REPO]: 'true', 'other/theirs': 'false', [SLUG]: 'false', 'a-schaefers/claudes-workbench': 'false' }
+  w.pushBy = { [SKILLS_REPO]: 'true', 'other/theirs': 'false', [SLUG.toLowerCase()]: 'false', 'a-schaefers/claudes-workbench': 'false', 'a-schaefers/workbench': 'false' }
   w.cwd = SKILLS
   await $.session.start({ cwd: SKILLS, surface: 'terminal', isInteractive: true })
   await clock.advance(1000)
@@ -5558,7 +5559,7 @@ test('Workbench\'s maintainer is asked before a push to a tracked repo they can\
   const w = upstreamWorld(on, files)
   trackClones(files)
   files[UPSTREAM_JSON] = JSON.stringify({ mode: 'daily' })
-  w.pushBy = { [SKILLS_REPO]: 'false', [SLUG]: 'true', 'a-schaefers/claudes-workbench': 'true' }
+  w.pushBy = { [SKILLS_REPO]: 'false', [SLUG.toLowerCase()]: 'true', 'a-schaefers/claudes-workbench': 'true', 'a-schaefers/workbench': 'true' }
   w.cwd = '/home/u/project'
   await $.session.start({ cwd: w.cwd, surface: 'terminal', isInteractive: true })
   await clock.advance(1000)

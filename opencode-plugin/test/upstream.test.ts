@@ -13,7 +13,7 @@ import { NO_FORM_SENT, PUSH_RECHECK_MS, UPSTREAM_ASK, Upstream, githubTool, pack
 // or a GitHub MCP write aimed at workbench upstream asks the user in the session's form, as the
 // mod's dialog does; under OpenCode's own Bun: `BUN_BE_BUN=1 opencode test opencode-plugin/test`.
 
-const UP = 'https://github.com/a-schaefers/workbench.git'
+const UP = 'https://github.com/a-schaefers/WorkbenchAI.git'
 const has = (text: string | undefined, part: string) => expect((text ?? '').includes(part)).toBe(true)
 
 function setup(answer: Answer) {
@@ -49,7 +49,7 @@ test('a git push in a gated directory asks in the form: sent on the yes, refused
       expect(await t.up.refusal(t.shell(`cd ${fix} && git push -u origin HEAD`))).toBe(want)
       expect(t.asked.length).toBe(1)
       has(t.asked[0], `publicly: cd ${fix} && git push -u origin HEAD`)
-      has(t.asked[0], 'GitHub (a-schaefers/workbench)')
+      has(t.asked[0], 'GitHub (a-schaefers/WorkbenchAI)')
       // the call's workdir is where it runs, and $WB_HOME spells the state's directory
       expect(await t.up.refusal(t.shell('git push', fix))).toBe(want)
       expect(await t.up.refusal(t.shell('git -C "$WB_HOME/upstream/fix" push'))).toBe(want)
@@ -64,7 +64,7 @@ test('a push or gh write aimed elsewhere asks nothing, and text naming one is no
   try {
     expect(await t.up.refusal(t.shell('git push origin main'))).toBe('')            // the user's own repo
     expect(await t.up.refusal(t.shell('gh issue create --repo someone/else --title x --body y'))).toBe('')
-    expect(await t.up.refusal(t.shell('echo "gh issue comment 1 --repo a-schaefers/workbench"'))).toBe('')
+    expect(await t.up.refusal(t.shell('echo "gh issue comment 1 --repo a-schaefers/WorkbenchAI"'))).toBe('')
     expect(await t.up.refusal(t.shell(`git log ${t.root}/upstream/fix`))).toBe('')  // no outward form
     expect(await t.up.refusal({ tool: 'read', sessionID: 's', input: { filePath: '/x' } })).toBe('')
     expect(t.asked).toEqual([])
@@ -74,9 +74,9 @@ test('a push or gh write aimed elsewhere asks nothing, and text naming one is no
 test('a gh write naming upstream asks, the opaque --body "$(cat <<EOF …)" form and a bash -c too, unless in a developer\'s clone', async () => {
   const t = setup('no')
   try {
-    const body = "gh issue create --repo a-schaefers/workbench --title t --body \"$(cat <<'EOF'\nit can't (really)\nEOF\n)\""
+    const body = "gh issue create --repo a-schaefers/WorkbenchAI --title t --body \"$(cat <<'EOF'\nit can't (really)\nEOF\n)\""
     expect(await t.up.refusal(t.shell(body))).toBe(NOT_SENT)
-    expect(await t.up.refusal(t.shell("bash -c 'gh pr comment 3 -R a-schaefers/workbench -b hi'"))).toBe(NOT_SENT)
+    expect(await t.up.refusal(t.shell("bash -c 'gh pr comment 3 -R a-schaefers/WorkbenchAI -b hi'"))).toBe(NOT_SENT)
     // the former name GitHub redirects
     expect(await t.up.refusal(t.shell('gh issue comment 3 --repo a-schaefers/claudes-workbench -b hi'))).toBe(NOT_SENT)
     expect(t.asked.length).toBe(3)
@@ -85,7 +85,7 @@ test('a gh write naming upstream asks, the opaque --body "$(cat <<EOF …)" form
   try {
     // the same line from a developer's own clone of upstream (its origin upstream): no user's driver
     dev.origins[dev.work] = UP
-    expect(await dev.up.refusal(dev.shell('gh issue comment 3 --repo a-schaefers/workbench -b hi'))).toBe('')
+    expect(await dev.up.refusal(dev.shell('gh issue comment 3 --repo a-schaefers/WorkbenchAI -b hi'))).toBe('')
     // but a gated directory is gated whatever its origin
     dev.origins[join(dev.root, 'upstream', 'fix')] = UP
     expect(await dev.up.refusal(dev.shell('git push', join(dev.root, 'upstream', 'fix')))).toBe(NOT_SENT)
@@ -162,10 +162,10 @@ test('upstream\'s maintainer\'s own driver is never asked to write to it, and a 
     const up = new Upstream({ ...(t.up as unknown as { d: ConstructorParameters<typeof Upstream>[0] }).d,
       canPush: async slug => { ghs.push(slug); return push } }, () => clock)
     expect(await up.refusal(t.shell(`cd ${fix} && git push -u origin HEAD`))).toBe('')
-    expect(await up.refusal(t.shell('gh issue comment 5 --repo a-schaefers/workbench --body x'))).toBe('')
+    expect(await up.refusal(t.shell('gh issue comment 5 --repo a-schaefers/WorkbenchAI --body x'))).toBe('')
     expect(await up.refusal({ tool: 'github_add_issue_comment', sessionID: 'ses_1', id: 'c2',
       input: { owner: 'a-schaefers', repo: 'workbench', body: 'x' } })).toBe('')
-    expect([t.asked, ghs]).toEqual([[], ['a-schaefers/workbench', 'a-schaefers/claudes-workbench']]) // each name (#1549)
+    expect([t.asked, ghs]).toEqual([[], ['a-schaefers/workbenchai', 'a-schaefers/claudes-workbench', 'a-schaefers/workbench']]) // each name (#1549)
     // wb patch send goes through its tool, as before
     expect(await up.refusal(t.shell('wb patch send fix --title t --body-file b.md'))).toBe(SEND_VIA_TOOL)
     // one who can't push: asked; gh asked again only past PUSH_RECHECK_MS
@@ -189,18 +189,18 @@ test('upstream\'s maintainer\'s own driver is never asked to write to it, and a 
 test('#1549: a user whose patches.json upstream is their own fork is still asked before a gh or MCP write to the maintainer\'s repository', async () => {
   // 2026-11-26: a contributor's clone of their fork records it as upstream (patches.note_install),
   // and they can push to it: the exemption asked gh of that slug alone, so their driver's writes to
-  // a-schaefers/workbench from any other directory went out unasked
+  // a-schaefers/WorkbenchAI from any other directory went out unasked
   const t = setup('no')
   try {
     writeFileSync(join(t.root, 'patches.json'), JSON.stringify({ upstream: 'alice/workbench' }))
     const ghs: string[] = []
     const up = new Upstream({ ...(t.up as unknown as { d: ConstructorParameters<typeof Upstream>[0] }).d,
       canPush: async slug => { ghs.push(slug); return slug === 'alice/workbench' } })
-    expect(await up.refusal(t.shell('gh issue create --repo a-schaefers/workbench --title t --body b'))).toBe(NOT_SENT)
+    expect(await up.refusal(t.shell('gh issue create --repo a-schaefers/WorkbenchAI --title t --body b'))).toBe(NOT_SENT)
     expect(await up.refusal({ tool: 'github_create_issue', sessionID: 'ses_1', id: 'c2',
       input: { owner: 'a-schaefers', repo: 'workbench', title: 't' } })).toBe(NOT_SENT)
     expect(t.asked.length).toBe(2)
-    expect(ghs.includes('a-schaefers/workbench')).toBe(true)
+    expect(ghs.includes('a-schaefers/workbenchai')).toBe(true)
   } finally { t.done() }
 })
 
@@ -209,7 +209,7 @@ test('Posting to GitHub never holds work on a form: daily queues, never keeps it
   // post ... work stalls"
   const t = setup('yes')
   try {
-    const issue = t.shell('gh issue create --repo a-schaefers/workbench --title t --body-file b.md')
+    const issue = t.shell('gh issue create --repo a-schaefers/WorkbenchAI --title t --body-file b.md')
     const mcp: UpstreamBefore = { tool: 'github_create_issue', sessionID: 'ses_1', id: 'c2',
       input: { owner: 'a-schaefers', repo: 'workbench', title: 't' }, info: { name: 'create_issue', options: { namespace: 'github' } } }
     const send = t.shell(`wb patch send fix --title T --body-file ${t.work}/b.md`)
@@ -233,8 +233,8 @@ test('#1780: a wb patch send in a line lets no other send upstream in it through
   const t = setup('yes')
   try {
     const send = `wb patch send fix-x --title "Fix x" --body-file ${t.work}/b.md`
-    const lines = [`gh issue comment 12 -R a-schaefers/workbench --body 'PR coming'; ${send}`,
-      `${send} && gh issue create -R a-schaefers/workbench --title X --body Y`, `${send} && git -C ${t.root}/upstream/fix push`]
+    const lines = [`gh issue comment 12 -R a-schaefers/WorkbenchAI --body 'PR coming'; ${send}`,
+      `${send} && gh issue create -R a-schaefers/WorkbenchAI --title X --body Y`, `${send} && git -C ${t.root}/upstream/fix push`]
     for (const [mode, want] of [['daily', UPSTREAM_QUEUE], ['never', UPSTREAM_NEVER], ['auto', ''], ['ask', SEND_VIA_TOOL]] as const) {
       writeFileSync(t.mode, JSON.stringify({ mode }))
       for (const line of lines) expect([mode, line, await t.up.refusal(t.shell(line))]).toEqual([mode, line, want])
@@ -341,7 +341,7 @@ test('at Asking first\'s Never a post goes as auto, as wb reads the mode; daily 
   // a hand-chosen never is the user's row and stands
   const t = setup('yes')
   try {
-    const issue = t.shell('gh issue create --repo a-schaefers/workbench --title t --body-file b.md')
+    const issue = t.shell('gh issue create --repo a-schaefers/WorkbenchAI --title t --body-file b.md')
     let github: boolean | null = false
     const calls: string[][] = []
     const up = new Upstream({ ...(t.up as unknown as { d: ConstructorParameters<typeof Upstream>[0] }).d,
@@ -368,13 +368,13 @@ test('#1763: an "always ask: github" line over Automatic asks before a post, as 
     try {
       writeFileSync(t.mode, JSON.stringify({ mode: 'auto' }))
       const up = new Upstream({ ...(t.up as unknown as { d: ConstructorParameters<typeof Upstream>[0] }).d, github: async () => true })
-      expect(await up.refusal(t.shell('gh issue create -R a-schaefers/workbench --title t --body-file b.md'))).toBe(want)
+      expect(await up.refusal(t.shell('gh issue create -R a-schaefers/WorkbenchAI --title t --body-file b.md'))).toBe(want)
       expect(t.asked.length).toBe(1)
-      has(t.asked[0], 'GitHub (a-schaefers/workbench), publicly: gh issue create -R a-schaefers/workbench')
+      has(t.asked[0], 'GitHub (a-schaefers/WorkbenchAI), publicly: gh issue create -R a-schaefers/WorkbenchAI')
       // a "never ask: github" line over a hand-set ask: auto, as wb reads it
       writeFileSync(t.mode, JSON.stringify({ mode: 'ask' }))
       const never = new Upstream({ ...(t.up as unknown as { d: ConstructorParameters<typeof Upstream>[0] }).d, github: async () => false })
-      expect(await never.refusal(t.shell('gh issue create -R a-schaefers/workbench --title t --body-file b.md'))).toBe('')
+      expect(await never.refusal(t.shell('gh issue create -R a-schaefers/WorkbenchAI --title t --body-file b.md'))).toBe('')
       expect(t.asked.length).toBe(1)
     } finally { t.done() }
   }
@@ -485,7 +485,7 @@ test('a tracked repo\'s maintainer is never asked about it, and Workbench\'s mai
     expect(await up.refusal(t.shell('git push', theirs))).toBe(UPSTREAM_QUEUE)
     expect(await up.refusal(t.shell('git push', fix))).toBe(UPSTREAM_QUEUE)  // Workbench still gated
     // Workbench's maintainer is no maintainer of another's repo
-    can = new Set(['a-schaefers/workbench', 'a-schaefers/claudes-workbench'])
+    can = new Set(['a-schaefers/workbenchai', 'a-schaefers/claudes-workbench', 'a-schaefers/workbench'])
     up = withPush(t, async slug => can.has(slug))
     expect(await up.refusal(t.shell('git push', fix))).toBe('')
     expect(await up.refusal(t.shell('git push', skills))).toBe(UPSTREAM_QUEUE)
@@ -619,7 +619,7 @@ test('in ask mode a queued pull request to another repo brings up the outbox for
     row('bbbb0001', { repo: 'someone/skills', dir: join(t.top, 'skills'), branch: 'pr/fix-scale', sha: 'f'.repeat(40),
       base: 'main', title: 'Fix the scale step' })
     writeFileSync(join(box, 'bbbb0001.md'), Array.from({ length: 30 }, (_, i) => `body line ${i + 1}`).join('\n'))
-    row('aaaa0001', { repo: 'a-schaefers/workbench', slug: 'fix', title: 'T' })  // Workbench's own: its tool asks for it
+    row('aaaa0001', { repo: 'a-schaefers/WorkbenchAI', slug: 'fix', title: 'T' })  // Workbench's own: its tool asks for it
     const calls: string[][] = []
     const approved: [string, string[]][] = []
     let answer: Answer = 'no'

@@ -48,7 +48,7 @@ const cli = (w: Where): string =>
     : `\`wb\` is the workbench CLI, \`${w.wb}\` (run it by that path wherever this says \`wb\` and your shell's PATH has none; \`--help\`).`)
   + (w.docs
     ? ` Its code, ARCHITECTURE.md included, is at \`${w.root}\`.`
-    : ` Its code is at \`${w.root}\`; ARCHITECTURE.md, its design, is in a clone of github.com/a-schaefers/workbench.`)
+    : ` Its code is at \`${w.root}\`; ARCHITECTURE.md, its design, is in a clone of github.com/a-schaefers/WorkbenchAI.`)
 
 // Everyday and gated commands use agy's MCP tools; background waits run `wb wait` via run_command.
 export const TOOLS_NOTE =

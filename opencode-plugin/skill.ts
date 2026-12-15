@@ -61,7 +61,7 @@ const cli = (w: Where): string => (w.onPath
   : `\`wb\` is the workbench CLI, \`${w.wb}\` (run it by that path wherever this says \`wb\` and your shell's PATH has none; \`--help\`).`)
   + (w.docs
     ? ` Its code, ARCHITECTURE.md included, is at \`${w.root}\`.`
-    : ` Its code is at \`${w.root}\`; ARCHITECTURE.md, its design, is in a clone of github.com/a-schaefers/workbench (OpenCode's install leaves it out).`)
+    : ` Its code is at \`${w.root}\`; ARCHITECTURE.md, its design, is in a clone of github.com/a-schaefers/WorkbenchAI (OpenCode's install leaves it out).`)
 
 // The procedure's everyday commands are typed tools on OpenCode (tools.ts, consent.ts): said once
 // after the wb line, and at the recipes below

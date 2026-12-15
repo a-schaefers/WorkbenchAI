@@ -58,7 +58,7 @@ export const SEND_MS = 600_000    // wb patch send's: a fork, a push and a pull 
 export const BODY_LINES = 20      // the body's lines the send's form shows (the mod's)
 export const FRESH_S = 120        // what wb takes an approval for (routes.ROUTE_OK_SECS, patches.SEND_OK_SECS)
 export const SESSION_RE = /^[\w-]{1,128}$/  // store.SESSION_RE: an id wb takes, and a file name
-export const UPSTREAM = 'a-schaefers/workbench'
+export const UPSTREAM = 'a-schaefers/WorkbenchAI'
 
 // --- the RPC contract between the server part and the TUIs (JSON Schema; data only)
 const STR = { type: 'string' } as const

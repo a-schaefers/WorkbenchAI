@@ -3,8 +3,8 @@
 Install and wire up Workbench in Antigravity CLI:
 
 ```sh
-git clone https://github.com/a-schaefers/workbench
-workbench/bin/wb setup --agy
+git clone https://github.com/a-schaefers/WorkbenchAI
+WorkbenchAI/bin/wb setup --agy
 ```
 
 `wb setup --agy` links the plugin, installs Workbench-managed skills, and configures `statusLine`

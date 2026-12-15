@@ -147,7 +147,7 @@ test("the wb line names wb's path unless OpenCode's PATH has it, and ARCHITECTUR
   const cli = (w: Where) => render(TEXTS, w).prompt.split('\n').find((l) => l.startsWith('`wb` is the workbench CLI')) ?? ''
   expect(cli({ ...W, onPath: true }).startsWith('`wb` is the workbench CLI (on PATH as `wb`; `wb --help`). Its code, ARCHITECTURE.md included, is at `/opt/workbench`. Every')).toBe(true)
   expect(cli(W).includes('`/opt/workbench/bin/wb` (run it by that path')).toBe(true)
-  expect(cli({ ...W, docs: false }).includes("ARCHITECTURE.md, its design, is in a clone of github.com/a-schaefers/workbench (OpenCode's install leaves it out)")).toBe(true)
+  expect(cli({ ...W, docs: false }).includes("ARCHITECTURE.md, its design, is in a clone of github.com/a-schaefers/WorkbenchAI (OpenCode's install leaves it out)")).toBe(true)
   expect(R.parts.find((p) => p.id === 'workbench-patching')?.content.includes("CONTRIBUTING.md at the root of workbench's code (at `/opt/workbench`)")).toBe(true)
 })
 

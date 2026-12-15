@@ -1,7 +1,7 @@
 // The apprentice and the opening animation as OpenTUI spans (#1333, slice 4c of #1296): the
 // cells mod/hooks/splash.ts and apprentice.ts compute for Claude Code's Raster, turned into rows
 // of runs that OpenCode's TUI draws as <span>s (splash.tsx). The host-shape decision
-// (https://github.com/a-schaefers/workbench/issues/1296#issuecomment-7158435888) has them in
+// (https://github.com/a-schaefers/WorkbenchAI/issues/1296#issuecomment-7158435888) has them in
 // `ctx.theme`'s colours: the terminal's own colour is the panel's surface (no colour: the span is
 // see-through), and the colours that mean something take the theme's (the bar the words fall
 // into, and the chest lamp: the phase's colour), while the art keeps its own, all in a luminance

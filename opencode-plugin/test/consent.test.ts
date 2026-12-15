@@ -242,7 +242,7 @@ test('the send tool shows the title and body, and writes what wb patch send chec
     const d = { ...deps(home, 'yes', GATED, calls), asker: { ask: async (_s: string, q: { question: string }) => { asked.push(q.question); return 'yes' as const } } }
     const send = tools(d).find(t => t.name === 'patch_send')!
     expect(await send.execute({ slug: 'fix', title: 'Fix it', body_file: body }, { sessionID: 'ses_b' })).toEqual({ content: 'ran patch' })
-    has(asked[0]!, 'to GitHub (a-schaefers/workbench), publicly')
+    has(asked[0]!, 'to GitHub (a-schaefers/WorkbenchAI), publicly')
     has(asked[0]!, 'Title: Fix it')
     has(asked[0]!, '\n…\n\nSend it?')                                    // 20 lines of 30, then the cut
     expect(JSON.parse(readFileSync(join(home, 'send-ok.ses_b.json'), 'utf8'))).toEqual(
