@@ -1,22 +1,22 @@
-# Workbench
+# WorkbenchAI
 
-Your lead agent plans and reviews while sandboxed subagents, on your GPU or an API, write and test the code.
+AI harness plugin. It turns your coding agent into an orchestrated creative studio. The lead agent plans, reviews and makes images, audio and video while subagents, on your GPU or an API, write, test and run the work. Works with Claude Code, OpenCode and Antigravity.
 
 <p align="center">
-<a href="https://github.com/a-schaefers/workbench/actions/workflows/check.yml"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/workbench/check.yml?branch=main&label=tests"></a>
-<a href="https://github.com/a-schaefers/workbench/actions/workflows/nightly.yml"><img alt="newest Claude Code" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/workbench/nightly.yml?branch=main&label=newest%20Claude%20Code"></a>
-<a href="https://github.com/a-schaefers/workbench/actions/workflows/opencode.yml"><img alt="newest OpenCode" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/workbench/opencode.yml?branch=main&label=newest%20OpenCode"></a>
-<a href="https://github.com/a-schaefers/workbench/actions/workflows/agy-newest.yml"><img alt="newest Antigravity" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/workbench/agy-newest.yml?branch=main&label=newest%20Antigravity"></a>
-<a href="https://github.com/a-schaefers/workbench/releases"><img alt="release" src="https://img.shields.io/github/v/release/a-schaefers/workbench?label=release&color=blue"></a>
+<a href="https://github.com/a-schaefers/WorkbenchAI/actions/workflows/check.yml"><img alt="tests" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/WorkbenchAI/check.yml?branch=main&label=tests"></a>
+<a href="https://github.com/a-schaefers/WorkbenchAI/actions/workflows/nightly.yml"><img alt="newest Claude Code" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/WorkbenchAI/nightly.yml?branch=main&label=newest%20Claude%20Code"></a>
+<a href="https://github.com/a-schaefers/WorkbenchAI/actions/workflows/opencode.yml"><img alt="newest OpenCode" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/WorkbenchAI/opencode.yml?branch=main&label=newest%20OpenCode"></a>
+<a href="https://github.com/a-schaefers/WorkbenchAI/actions/workflows/agy-newest.yml"><img alt="newest Antigravity" src="https://img.shields.io/github/actions/workflow/status/a-schaefers/WorkbenchAI/agy-newest.yml?branch=main&label=newest%20Antigravity"></a>
+<a href="https://github.com/a-schaefers/WorkbenchAI/releases"><img alt="release" src="https://img.shields.io/github/v/release/a-schaefers/WorkbenchAI?label=release&color=blue"></a>
 <a href="#what-you-need"><img alt="Python, standard library only" src="https://img.shields.io/badge/Python-stdlib%20only-3776ab"></a>
 <a href="#what-you-need"><img alt="Linux, macOS, WSL2" src="https://img.shields.io/badge/runs%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20WSL2-555"></a>
-<a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/a-schaefers/workbench"></a>
-<a href="https://github.com/a-schaefers/workbench/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/a-schaefers/workbench"></a>
+<a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/a-schaefers/WorkbenchAI"></a>
+<a href="https://github.com/a-schaefers/WorkbenchAI/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/a-schaefers/WorkbenchAI"></a>
 </p>
 
 https://github.com/user-attachments/assets/30ba580b-2e35-461e-bd69-057dcde1059e
 
-<sub>No player above? GitHub's mobile app shows only a link: [watch the video here](https://github.com/a-schaefers/workbench/raw/main/docs/workbench-video-v8.mp4).</sub>
+<sub>No player above? GitHub's mobile app shows only a link: [watch the video here](https://github.com/a-schaefers/WorkbenchAI/raw/main/docs/workbench-video-v8.mp4).</sub>
 
 ## How it works
 
@@ -34,7 +34,7 @@ coding**, **Trivial coding**, **English writing**, plus any custom or media role
 can run all local, all API, or hybrid across GPUs and providers in parallel. You don't need to learn
 the settings or set up the Studio: the orchestrator agent runs both for you, tuning settings as it
 learns what you want and announcing each change. The web app at `http://localhost:8090/#token=…`,
-linked from the Workbench panel, shows the same chat beside live tasks, stats and settings.
+linked from the WorkbenchAI panel, shows the same chat beside live tasks, stats and settings.
 
 ## Why
 
@@ -70,7 +70,7 @@ Install the plugin in OpenCode, Claude Code or Antigravity CLI.
 ### OpenCode (CLI)
 
 ```sh
-opencode plugin add 'github:a-schaefers/workbench#main'
+opencode plugin add 'github:a-schaefers/WorkbenchAI#main'
 ```
 
 Open OpenCode in your project, pick your strongest model in `/models`, and type `/workbench`.
@@ -79,7 +79,7 @@ OpenCode keeps the plugin up to date.
 ### Claude Code (CLI)
 
 ```sh
-claude plugin marketplace add a-schaefers/workbench
+claude plugin marketplace add a-schaefers/WorkbenchAI
 claude plugin install workbench@workbench
 ```
 
@@ -88,8 +88,8 @@ Open Claude Code in your project, pick your strongest model with `/model`, and t
 ### Antigravity CLI (`agy`)
 
 ```sh
-git clone https://github.com/a-schaefers/workbench
-workbench/bin/wb setup --agy
+git clone https://github.com/a-schaefers/WorkbenchAI
+WorkbenchAI/bin/wb setup --agy
 ```
 
 Open `agy` in your project and type `/workbench`. See [docs/agy.md](docs/agy.md) for `wb pane`,
@@ -116,7 +116,7 @@ provider unless that model is local.
 
 ### Studio and media
 
-Workbench also supports media work alongside code, using whatever local tools, engines or online
+WorkbenchAI also supports media work alongside code, using whatever local tools, engines or online
 services you configure:
 
 | Area | What is built and tested |
@@ -157,10 +157,10 @@ Every command, setting and file is described in [ARCHITECTURE.md](ARCHITECTURE.m
 
 ## Contributing
 
-Report bugs in the issue tracker. If you fix one yourself, Workbench keeps your fix across updates
+Report bugs in the issue tracker. If you fix one yourself, WorkbenchAI keeps your fix across updates
 and can send it upstream as a pull request, or as a .zip to email instead of using GitHub.
 [CONTRIBUTING.md](CONTRIBUTING.md) shows how to set it up.
 
 ## License
 
-MIT. Workbench is an independent project, not made by Anthropic or the OpenCode team.
+MIT. WorkbenchAI is an independent project, not made by Anthropic or the OpenCode team.

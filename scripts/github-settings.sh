@@ -32,7 +32,7 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-repo=${REPO:-a-schaefers/workbench}
+repo=${REPO:-a-schaefers/WorkbenchAI}
 ruleset=.github/rulesets/main.json
 mode=${1:-}
 case "$mode" in

@@ -29067,11 +29067,14 @@ class Setup(Base):
         for f in (context.HANDBOOK, schedule.PKG_ROOT / "skill/workbench/SKILL.md",
                   *(ROOT / rel for rel in runner.CHILD_CODE)):
             self.assertIn(Path(f).relative_to(ROOT).parts[0] + "/", root["files"], f)
-        self.assertEqual(ocplugin.GIT_SPEC, "github:a-schaefers/workbench#main")
+        self.assertEqual(ocplugin.GIT_SPEC, "github:a-schaefers/WorkbenchAI#main")
         self.assertTrue(ocplugin.ours(ocplugin.GIT_SPEC, ROOT) and ocplugin.brings_wb(ocplugin.GIT_SPEC))
         alone = ocplugin.GIT_SPEC + ocplugin.SUBDIR
         self.assertTrue(ocplugin.ours(alone, ROOT) and not ocplugin.brings_wb(alone))
         self.assertFalse(ocplugin.ours("github:a-schaefers/workbench-other#main", ROOT))
+        # an install made before a rename (2026-11-24, 2026-12-15) keeps its old spec: still ours
+        for old in ("github:a-schaefers/workbench#main", "github:a-schaefers/claudes-workbench#main"):
+            self.assertTrue(ocplugin.ours(old, ROOT), old)
 
     def test_the_plugins_copy_carries_the_kernels_membrane_and_a_kernel_rebuilt_alone_makes_a_new_one(self):
         # #1313: the plugin's notices import ../mod/hooks/core.ts and its kernel.js, which a copy of
@@ -29306,7 +29309,7 @@ class Setup(Base):
         code, out = self.setup("--opencode")
         self.assertEqual(code, 1)
         self.assertIn('has comments, which rewriting it would lose; make this change by hand: add {"package": ', out)
-        self.assertIn("opencode plugin add 'github:a-schaefers/workbench#main'", out)
+        self.assertIn("opencode plugin add 'github:a-schaefers/WorkbenchAI#main'", out)
         self.assertEqual(conf.read_text(), '{\n  // mine\n  "plugins": []\n}\n')
 
     def test_doctor_names_each_opencode_plugin_install_and_the_wb_it_runs(self):
@@ -29347,7 +29350,7 @@ class Setup(Base):
         self.assertIn(f"ok  the OpenCode plugin {ocplugin.GIT_SPEC} {how} runs the wb it brings, {pkg / 'bin/wb'}", out)
         # opencode-plugin/ alone (npm's ::path: selector, this slice's first form) brings none:
         # by name on PATH, and with none there doctor says where wb comes from
-        alone = f"github:a-schaefers/workbench#main{ocplugin.SUBDIR}"
+        alone = f"github:a-schaefers/WorkbenchAI#main{ocplugin.SUBDIR}"
         cfg["plugins"] = [alone]
         conf.write_text(json.dumps(cfg))
         self.assertIn(f"ok  the OpenCode plugin {alone} {how} runs wb by name from OpenCode's PATH",
@@ -29356,7 +29359,7 @@ class Setup(Base):
         with mock.patch.object(shutil, "which", lambda n, *a, **k: None if n == "wb" else real_which(n, *a, **k)):
             code, out = self.setup(cmd="doctor")
         self.assertIn(f"BAD the OpenCode plugin {alone} {how} brings no wb and finds none on PATH: "
-                      "opencode plugin add 'github:a-schaefers/workbench#main' brings it, or bin/wb "
+                      "opencode plugin add 'github:a-schaefers/WorkbenchAI#main' brings it, or bin/wb "
                       "setup --opencode in a clone", out)
         self.assertEqual(code, 1)
         self.assertIn(f'export const GET_WB = "{ocplugin.GET_WB}"',          # the toast's, word for word
@@ -29364,7 +29367,7 @@ class Setup(Base):
         cfg["plugins"] = [{"package": ocplugin.GIT_SPEC, "options": {"wb": "/gone/bin/wb"}}]
         conf.write_text(json.dumps(cfg))
         code, out = self.setup(cmd="doctor")
-        self.assertIn("BAD the OpenCode plugin github:a-schaefers/workbench#main "
+        self.assertIn("BAD the OpenCode plugin github:a-schaefers/WorkbenchAI#main "
                       f"(OpenCode's own install, from Git, in {conf}) runs /gone/bin/wb: "
                       "it isn't there; wb setup --opencode from your Workbench clone", out)
         self.assertEqual(code, 1)
@@ -29616,7 +29619,7 @@ class Setup(Base):
         code, out, err = run()
         self.assertEqual(code, 127)
         self.assertIn(f"isn't in known_marketplaces.json or at {home}/.claude/plugins/marketplaces/workbench: "
-                      "claude plugin marketplace add a-schaefers/workbench", err)
+                      "claude plugin marketplace add a-schaefers/WorkbenchAI", err)
         # the git marketplace's clone under ~/.claude, each argument as given
         clone(home / ".claude/plugins/marketplaces/workbench", "git")
         self.assertEqual(run(), (0, "git [a b] [c]", ""))
@@ -30261,7 +30264,7 @@ if a[:2] == ["auth", "status"]:
     sys.stdout.write(open(os.environ["FAKE_GH_AUTH"]).read())
 elif a[0] == "api":
     api = json.load(open(os.environ["FAKE_GH_API"])) if os.path.exists(os.environ["FAKE_GH_API"]) else {}
-    fork = {"full_name": "someone/workbench", "parent": {"full_name": "a-schaefers/workbench"}}
+    fork = {"full_name": "someone/workbench", "parent": {"full_name": "a-schaefers/WorkbenchAI"}}
     code, out = api.get(a[1], [0, json.dumps(fork)] if a[1] == "repos/someone/workbench" else
                         [1, "gh: Not Found (HTTP 404)"])
     (sys.stdout if code == 0 else sys.stderr).write(out + "\n")
@@ -30277,8 +30280,8 @@ elif a[:2] == ["pr", "create"]:
         sys.exit("pull request create failed: GraphQL: github_pat_11ABCDEF_xyz789 lacks access")
     if fail == "exists":
         sys.exit('a pull request for branch "someone:pr/fix-thing" into branch "main" already exists:\n'
-                 "https://github.com/a-schaefers/workbench/pull/1")
-    print("https://github.com/a-schaefers/workbench/pull/7")
+                 "https://github.com/a-schaefers/WorkbenchAI/pull/1")
+    print("https://github.com/a-schaefers/WorkbenchAI/pull/7")
 elif a[:2] == ["pr", "view"]:
     state = os.environ.get("FAKE_GH_PR_STATE", "OPEN")
     if state == "fail":
@@ -30298,7 +30301,7 @@ class LocalPatches(Base):
     re-clones its clone whenever HEAD differs from upstream's, so a local commit or edit there was
     wiped while wb update said "updated marketplace", exit 0. A real origin and clone stand in for
     this copy, as in Update; a fake `claude` records its calls."""
-    URL = "https://github.com/a-schaefers/workbench.git"
+    URL = "https://github.com/a-schaefers/WorkbenchAI.git"
 
     def setUp(self):
         super().setUp()
@@ -30898,7 +30901,7 @@ class LocalPatches(Base):
         self.assertEqual(self.gh_argv(), [])                    # gh's state read, nothing done
         self.assertEqual(self.g(self.origin, "branch", "--list", "pr/*"), "")   # nothing pushed
         noted = store.read_json(store.home() / "patches.json")
-        self.assertEqual((noted["source"], noted["upstream"]), (str(self.copy), "a-schaefers/workbench"))
+        self.assertEqual((noted["source"], noted["upstream"]), (str(self.copy), "a-schaefers/WorkbenchAI"))
         self.assertEqual(noted["prepared"], {"fix-thing": {
             "author": "t", "email": "t@t", "subject": "fix the thing",
             "date": int(self.g(self.copy, "log", "-1", "--format=%at", fix)),
@@ -31341,18 +31344,18 @@ class LocalPatches(Base):
         self.assertFalse(self.sent())
         self.gh_auth(protocol="ssh")                            # over ssh the scope isn't asked for
         self.g(self.copy, "config", f"url.{self.fork}.insteadOf", "git@github.com:someone/workbench.git")
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", send())
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", send())
 
     def test_patch_send_on_the_owners_own_repository_pushes_to_origin_and_forks_nothing(self):
         wt, body = self.prepared()
         self.gh_auth(login="a-schaefers")
         out = self.wb("patch", "send", "fix-thing", "--title", "Fix the thing", "--body-file", str(body))
-        self.assertIn("pushed pr/fix-thing to a-schaefers/workbench\n", out)
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", out)
+        self.assertIn("pushed pr/fix-thing to a-schaefers/WorkbenchAI\n", out)
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", out)
         self.assertIn("the next wb update drops the local patch", out)
         self.assertEqual(self.g(self.origin, "rev-parse", "pr/fix-thing"), self.g(wt, "rev-parse", "HEAD"))
         self.assertFalse(self.fork.exists())
-        self.assertEqual(self.gh_argv(), [["pr", "create", "-R", "a-schaefers/workbench", "--base", "main",
+        self.assertEqual(self.gh_argv(), [["pr", "create", "-R", "a-schaefers/WorkbenchAI", "--base", "main",
                                            "--head", "a-schaefers:pr/fix-thing", "--title", "Fix the thing",
                                            "--body-file", str(body)]])
 
@@ -31369,21 +31372,21 @@ class LocalPatches(Base):
                 out = self.wb("patch", "send", slug, "--title", "Fix the thing", "--body-file", str(body),
                               *(["--draft"] if protocol == "ssh" else []))
                 self.assertIn(f"pushed pr/{slug} to someone/workbench (forked from "
-                              "a-schaefers/workbench)", out)
-                self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7"
+                              "a-schaefers/WorkbenchAI)", out)
+                self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7"
                               + (" (a draft)" if protocol == "ssh" else ""), out)
                 self.assertEqual(self.g(self.fork, "rev-parse", f"pr/{slug}"), self.g(wt, "rev-parse", "HEAD"))
                 self.assertEqual(self.gh_argv(), [
-                    ["repo", "fork", "a-schaefers/workbench", "--clone=false", "--remote=false"],
+                    ["repo", "fork", "a-schaefers/WorkbenchAI", "--clone=false", "--remote=false"],
                     ["api", "repos/someone/workbench"],          # which repository the fork is
-                    ["pr", "create", "-R", "a-schaefers/workbench", "--base", "main", "--head",
+                    ["pr", "create", "-R", "a-schaefers/WorkbenchAI", "--base", "main", "--head",
                      f"someone:pr/{slug}", "--title", "Fix the thing", "--body-file", str(body),
                      *(["--draft"] if protocol == "ssh" else [])]])
                 self.assertEqual(self.g(self.copy, "remote"), "origin")          # the user's remotes as they were
                 self.assertEqual(self.g(self.copy, "config", "remote.origin.url"), self.URL)
                 self.assertEqual(self.g(self.origin, "branch", "--list", "pr/*"), "")
         noted = store.read_json(store.home() / "patches.json")       # the mod's keys kept as they were
-        self.assertEqual((noted["source"], noted["upstream"]), (str(self.copy), "a-schaefers/workbench"))
+        self.assertEqual((noted["source"], noted["upstream"]), (str(self.copy), "a-schaefers/WorkbenchAI"))
 
     def prepared_again(self, slug):
         """A second pr/<slug> from the same clone (prepared() already made it a clone install)."""
@@ -31409,7 +31412,7 @@ class LocalPatches(Base):
         with mock.patch.object(patches, "_git", git), mock.patch.object(patches, "PUSH_WAITS", (0, 0, 0, 0)):
             out = self.wb("patch", "send", "fix-thing", "--title", "Fix it", "--body-file", str(body))
         self.assertEqual(len(tries), 3)
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", out)
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", out)
         self.assertEqual(self.g(self.fork, "rev-parse", "pr/fix-thing"), self.g(wt, "rev-parse", "HEAD"))
 
     def test_a_failing_gh_step_says_what_is_done_already_and_never_prints_a_token(self):
@@ -31426,7 +31429,7 @@ class LocalPatches(Base):
         os.environ["FAKE_GH_FAIL"] = "pr"
         out = send()
         self.assertIn("gh pr create failed: pull request create failed: GraphQL: <token> lacks access", out)
-        self.assertIn("done already: forked a-schaefers/workbench to someone/workbench, "
+        self.assertIn("done already: forked a-schaefers/WorkbenchAI to someone/workbench, "
                       "pushed pr/fix-thing to someone/workbench", out)
         self.assertIn("wb patch send fix-thing again goes on from there", out)
         self.assertNotIn("github_pat_", out)
@@ -31584,7 +31587,7 @@ class LocalPatches(Base):
         self.g(self.copy, "config", f"url.{self.origin}.insteadOf", self.URL)
         self.wb("update")
         self.assertEqual(store.read_json(store.home() / "patches.json"),
-                         {"source": str(self.copy), "upstream": "a-schaefers/workbench"})
+                         {"source": str(self.copy), "upstream": "a-schaefers/WorkbenchAI"})
 
     def send(self, body, *more, slug="fix-thing", title="Fix it"):
         return self.wb("patch", "send", slug, "--title", title, "--body-file", str(body), *more)
@@ -31618,7 +31621,7 @@ class LocalPatches(Base):
             out = self.send(body)
         self.assertEqual(len(tries), 1)
         self.assertIn("git push to someone/workbench failed: git@github.com: Permission denied (publickey)", out)
-        self.assertIn("done already: forked a-schaefers/workbench to someone/workbench", out)
+        self.assertIn("done already: forked a-schaefers/WorkbenchAI to someone/workbench", out)
 
     def test_a_push_with_no_answer_still_says_what_is_done_already(self):
         # #1005, 2026-11-22 (the review): git's timeout raised past send's report of the steps done
@@ -31632,7 +31635,7 @@ class LocalPatches(Base):
         with mock.patch.object(patches, "_git", git):
             out = self.send(body)
         self.assertIn("git push to someone/workbench failed: git push: no answer in 600s; done already: "
-                      "forked a-schaefers/workbench to someone/workbench", out)
+                      "forked a-schaefers/WorkbenchAI to someone/workbench", out)
 
     def test_patch_send_pushes_to_the_users_fork_by_its_real_name_and_never_into_another_repository(self):
         # #1005, 2026-11-22 (the review): a fork renamed, or one GitHub named <name>-1 beside an
@@ -31640,22 +31643,22 @@ class LocalPatches(Base):
         wt, body = self.prepared()
         api = Path(os.environ["FAKE_GH_API"])
         mine = json.dumps({"full_name": "someone/workbench", "fork": False})
-        api.write_text(json.dumps({"repos/someone/workbench": [0, mine], "repos/a-schaefers/workbench"
+        api.write_text(json.dumps({"repos/someone/workbench": [0, mine], "repos/a-schaefers/WorkbenchAI"
                                    "/forks?sort=newest&per_page=100": [0, json.dumps([
                                        {"full_name": "other/workbench", "owner": {"login": "other"}},
                                        {"full_name": "someone/workbench-1", "owner": {"login": "someone"}}])]}))
         self.to_fork("someone/workbench-1")
         out = self.send(body)
-        self.assertIn("pushed pr/fix-thing to someone/workbench-1 (forked from a-schaefers/workbench)", out)
+        self.assertIn("pushed pr/fix-thing to someone/workbench-1 (forked from a-schaefers/WorkbenchAI)", out)
         self.assertEqual(self.g(self.fork, "rev-parse", "pr/fix-thing"), self.g(wt, "rev-parse", "HEAD"))
-        self.assertIn(["pr", "create", "-R", "a-schaefers/workbench", "--base", "main", "--head",
+        self.assertIn(["pr", "create", "-R", "a-schaefers/WorkbenchAI", "--base", "main", "--head",
                        "someone:pr/fix-thing", "--title", "Fix it", "--body-file", str(body)], self.gh_argv())
         # no fork of theirs listed beside that unrelated repository: nothing pushed anywhere
         wt2, body2 = self.prepared_again("fix-two")
         api.write_text(json.dumps({"repos/someone/workbench": [0, mine]}))
         self.gh_calls.unlink()
         out = self.send(body2, slug="fix-two")
-        self.assertIn("finding the fork failed: someone/workbench isn't a fork of a-schaefers/workbench", out)
+        self.assertIn("finding the fork failed: someone/workbench isn't a fork of a-schaefers/WorkbenchAI", out)
         self.assertNotIn("pushed", out)
         self.assertFalse([c for c in self.gh_argv() if c[:2] == ["pr", "create"]])
         self.assertEqual(self.g(self.fork, "branch", "--list", "pr/fix-two"), "")
@@ -31667,7 +31670,7 @@ class LocalPatches(Base):
         self.to_fork()
         os.environ["FAKE_GH_FAIL"] = "exists"
         out = self.send(body)
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/1 (already open)", out)
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/1 (already open)", out)
         self.assertNotIn("failed", out)
 
     def test_a_remote_off_github_is_never_printed_with_its_credentials(self):
@@ -31713,7 +31716,7 @@ class LocalPatches(Base):
                 self.assertFalse(ok.exists())                   # consumed, matching or not
         self.assertFalse(self.sent())
         approve()
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", self.send(body))
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", self.send(body))
         self.assertFalse(ok.exists())                           # one yes, one send
         self.assertEqual(self.g(self.fork, "rev-parse", "pr/fix-thing"), self.g(wt, "rev-parse", "HEAD"))
 
@@ -31756,7 +31759,7 @@ class LocalPatches(Base):
         self.assertFalse(self.sent())
         store.write_json(ok, {"slug": "fix-thing", "title": "Fix it", "body_file": str(body),
                               "body": body.read_text(), "draft": False, "anyway": False, "at": time.time()})
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", self.send(body))
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", self.send(body))
         self.assertFalse(ok.exists())                           # one yes, one send
 
     def test_from_an_agents_shell_patch_send_sends_only_what_the_dialog_approved_without_claude_code(self):
@@ -31775,7 +31778,7 @@ class LocalPatches(Base):
         self.assertFalse(self.sent())
         store.write_json(ok, {"slug": "fix-thing", "title": "Fix it", "body_file": str(body),
                               "body": body.read_text(), "draft": False, "anyway": False, "at": time.time()})
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", self.send(body))
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", self.send(body))
         self.assertFalse(ok.exists())                           # one yes, one send
 
     def test_an_insteadof_rule_forcing_https_is_not_taken_for_ssh(self):
@@ -31858,7 +31861,7 @@ class LocalPatches(Base):
         """prepared(), then sent as the owner (pushed to origin, no fork): pull request #7."""
         wt, body = self.prepared()
         self.gh_auth(login="a-schaefers")
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", self.send(body))
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", self.send(body))
         self.gh_calls.unlink(missing_ok=True)
         return wt, body
 
@@ -31885,13 +31888,13 @@ class LocalPatches(Base):
                                      capture_output=True, text=True, input=self.g(
                                          self.copy, "diff-tree", "-p", local) + "\n").stdout.split()[0]
                 self.assertEqual(self.noted_sent()[slug], {
-                    "repo": "a-schaefers/workbench", "pr": n,
-                    "url": f"https://github.com/a-schaefers/workbench/pull/{n}",
+                    "repo": "a-schaefers/WorkbenchAI", "pr": n,
+                    "url": f"https://github.com/a-schaefers/WorkbenchAI/pull/{n}",
                     "author": "t", "email": "t@t", "subject": self.g(wt, "log", "-1", "--format=%s"),
                     "date": int(self.g(wt, "log", "-1", "--format=%at", fix)), "local": local,
                     "patch_id": pid, "pushed": fix})
         noted = store.read_json(store.home() / "patches.json")
-        self.assertEqual((noted["source"], noted["upstream"]), (str(self.copy), "a-schaefers/workbench"))
+        self.assertEqual((noted["source"], noted["upstream"]), (str(self.copy), "a-schaefers/WorkbenchAI"))
 
     def test_a_squash_merged_pull_request_drops_its_local_patch_and_retires_its_branch(self):
         # #1005, 2026-11-22: upstream squashed it, reworded and edited, so neither a clean
@@ -31911,11 +31914,11 @@ class LocalPatches(Base):
         self.assertFalse(wt.exists() or body.exists())
         self.assertEqual(self.g(self.copy, "branch", "--list", "pr/*"), "")
         self.assertIn(old, self.g(self.copy, "reflog", "show", "--format=%H", patches.BEFORE).splitlines())
-        self.assertEqual(self.pr_views(), [["pr", "view", "7", "-R", "a-schaefers/workbench",
+        self.assertEqual(self.pr_views(), [["pr", "view", "7", "-R", "a-schaefers/WorkbenchAI",
                                             "--json", "state,mergeCommit,headRefOid"]])
         self.assertEqual(self.worktrees(), 1)
         self.assertIn("already up to date", self.wb("update"))  # nothing left to ask about
-        self.assertEqual(self.pr_views(), [["pr", "view", "7", "-R", "a-schaefers/workbench",
+        self.assertEqual(self.pr_views(), [["pr", "view", "7", "-R", "a-schaefers/WorkbenchAI",
                                             "--json", "state,mergeCommit,headRefOid"]])
 
     def test_a_merged_pull_requests_branch_with_a_commit_it_did_not_carry_is_kept_and_said_once(self):
@@ -31998,7 +32001,7 @@ class LocalPatches(Base):
         self.g(wt, "-c", "core.editor=true", "cherry-pick", "--continue")
         body.write_text("## What and why\nIt fixes the thing.\n")
         self.gh_auth(login="a-schaefers")
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/7", self.send(body))
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/7", self.send(body))
         self.assertEqual(self.noted_sent()["fix-thing"]["local"], fix)
         self.g(self.origin, "fetch", "-q", str(self.copy), "pr/fix-thing")
         self.g(self.origin, "merge", "-q", "--no-ff", "-m", "Merge pull request #7", "FETCH_HEAD")
@@ -32401,7 +32404,7 @@ class LocalPatches(Base):
         self.gh_auth(login="a-schaefers")                       # the owner's own: pushed to origin
         out = self.wb(*send)
         self.assertIn("note: the body leaves Tests run, Docs unfilled\n", out)
-        self.assertIn("opened https://github.com/a-schaefers/workbench/pull/", out)
+        self.assertIn("opened https://github.com/a-schaefers/WorkbenchAI/pull/", out)
         self.assertIn(line, body.read_text())                   # the body sent carries the evidence
         # a test that fails on the branch says so, and a patch with no test says it ran none
         self.g(self.copy, "switch", "-q", "local")

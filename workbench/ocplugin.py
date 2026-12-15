@@ -39,7 +39,10 @@ PLUGIN_OFF = f"-{PLUGIN_ID}"      # OpenCode's remove-by-id entry: in every task
 # the name in both package.json files (the root's, which a Git install fetches, and
 # opencode-plugin/'s, which a clone's entry loads): how a copy is told apart
 PACKAGE = "opencode-workbench"
-REPO = "a-schaefers/workbench"
+REPO = "a-schaefers/WorkbenchAI"
+# its names before (renamed 2026-11-24, then 2026-12-15): GitHub redirects them, and an install
+# made under one keeps that spec in OpenCode's config, still this plugin
+FORMER_REPOS = ("a-schaefers/claudes-workbench", "a-schaefers/workbench")
 GIT_SPEC = f"github:{REPO}#main"
 ADD = f"opencode plugin add '{GIT_SPEC}'"
 # what the TUI's toast and doctor say when no wb is found (tui.ts's GET_WB, word for word)
@@ -96,7 +99,8 @@ def ours(entry, base: Path) -> bool:
     # a fork's too), or any Git spec OpenCode installed this package from (a fork, a git+file://
     # clone: doctor called a working install missing, #1311's live check, 2026-11-25)
     return spec.split("#", 1)[-1].endswith(SUBDIR) or bool(
-        re.search(rf"(^|[/:]){re.escape(REPO)}(\.git)?($|#|::)", spec.lower())) or (
+        re.search(rf"(^|[/:])({'|'.join(re.escape(r.lower()) for r in (REPO, *FORMER_REPOS))})"
+                  r"(\.git)?($|#|::)", spec.lower())) or (
         spec.startswith(GIT_SCHEMES) and copy_of(spec) is not None)
 
 

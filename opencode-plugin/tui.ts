@@ -15,7 +15,7 @@ import { chatTui, type ChatTui } from './chat.ts'
 
 // where wb comes from when this install brings none (ocplugin.GET_WB, word for word): the Git
 // install of the whole repository does (#1311's review, 2026-11-25)
-export const GET_WB = "opencode plugin add 'github:a-schaefers/workbench#main' brings it, or bin/wb setup --opencode in a clone"
+export const GET_WB = "opencode plugin add 'github:a-schaefers/WorkbenchAI#main' brings it, or bin/wb setup --opencode in a clone"
 
 // The server part's status, asked again until it answers (#1488, the owner's own machine,
 // 2026-11-26): on a cold OpenCode service the location for $HOME boots on the TUI's first RPC and

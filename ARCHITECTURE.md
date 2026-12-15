@@ -14994,7 +14994,7 @@ let their writes to the maintainer's repository out unasked (#1549). The gated d
 `patches.json`'s `source`, else `WB_SOURCE`, else `~/.local/share/workbench/source`; `$WB_HOME/upstream/`; and Claude
 Code's own `<CLAUDE_CONFIG_DIR or ~/.claude>/plugins/` (and `CLAUDE_CODE_PLUGIN_CACHE_DIR`) `marketplaces/workbench` and
 `cache/workbench`: the marketplace install's clone has upstream as its origin, and was once exempted as a developer's
-(the review of #1005). The upstream: `patches.json`'s `upstream`, else `UPSTREAM` (`a-schaefers/workbench`); the gate matches each of those and the former names in `FORMER_UPSTREAM` (`a-schaefers/claudes-workbench`, renamed 2026-11-24: GitHub redirects it, so a send naming it, or a clone and `patches.json` still saying it, lands upstream and asks first).
+(the review of #1005). The upstream: `patches.json`'s `upstream`, else `UPSTREAM` (`a-schaefers/WorkbenchAI`); the gate matches each of those and the former names in `FORMER_UPSTREAM` (`a-schaefers/claudes-workbench`, renamed 2026-11-24, and `a-schaefers/workbench`, renamed 2026-12-15: GitHub redirects both, so a send naming one, or a clone and `patches.json` still saying it, lands upstream and asks first).
 A GitHub MCP tool (`GITHUB_MCP`, `mcp__…github…__<name>`) not named `get_`/`list_`/`search_` whose input names the
 upstream, or a repository of its name (a fork), asks the same (`mcpAimsUpstream`), its input shown up to `MCP_CHARS`
 4000. The question (`askToSend`, through `consentAnswer`) is the terminal's `$.ui.ask`, a dismissed one (an interrupt)
@@ -15438,12 +15438,12 @@ lanes, the keyhole, routes.json and the roles, the web app, results.jsonl, the s
 third host, Antigravity's CLI (`agy`), is being built on the same rule (#1971; *The agy plugin*);
 how to add any host: *Adding a host*.
 How the plugin is built: *The OpenCode plugin*; its rule is the
-host-shape decision (https://github.com/a-schaefers/workbench/issues/1296#issuecomment-7158435888):
+host-shape decision (https://github.com/a-schaefers/WorkbenchAI/issues/1296#issuecomment-7158435888):
 the same outcomes, OpenCode-native, wb the system of record, the kernel pure decisions only, and
 Claude Code's path unchanged by a byte (its tests unedited, SKILL.md its own copy).
 
 **Installing.** One `plugins` entry, either way (a second is a duplicate `wb doctor` names): `opencode plugin add
-'github:a-schaefers/workbench#main'` (`ocplugin.ADD`, OpenCode's Git install: the plugin with the wb
+'github:a-schaefers/WorkbenchAI#main'` (`ocplugin.ADD`, OpenCode's Git install: the plugin with the wb
 it brings, in OpenCode's package cache, which OpenCode updates and replaces: `wb update` leaves it to
 OpenCode, `wb setup` and `wb patch` refuse there), or a clone's `bin/wb setup --opencode` (the `~/.local/bin/wb`
 link and the plugins entry, a copy of the clone's committed `opencode-plugin/` that `wb update`
@@ -15520,7 +15520,7 @@ Workbench inside OpenCode (#1296, 2.2) is an OpenCode plugin, `opencode-plugin/`
 one package whose parts OpenCode loads from one `plugins` entry (OpenCode 2.4.1's docs,
 `build/plugins/index.mdx` *Parts* and *Load*; read from its source, `anomalyco/opencode` v2.4.1).
 Its driver side is built from OpenCode's own parts (the host-shape decision,
-https://github.com/a-schaefers/workbench/issues/1296#issuecomment-7158435888); the agents stay one
+https://github.com/a-schaefers/WorkbenchAI/issues/1296#issuecomment-7158435888); the agents stay one
 laned `opencode run --standalone` per round from the runner. The skeleton (#1311), the web chat
 (#1319, `chat.ts`: *The web chat on OpenCode*, below; its cards, #1708, `answers.ts`: *OpenCode's prompts
 answered from the web*), the Workbench agent and its skills (#1335,
@@ -15614,7 +15614,7 @@ session `dir` is the other source, which the plugin's beats carry since #1316: #
       GitHub reads as `ask` as wb reads it (`sendMode`: upstream.json's mode with Asking first's
       `github` verdict over it, gates.ts's `postingMode`, #1763); otherwise it runs `wb patch send`
       at once, which sends, queues or keeps it by that mode. Asking, it reads the body file, shows
-      where it goes (patches.json's `upstream`, default `a-schaefers/workbench`, publicly), a
+      where it goes (patches.json's `upstream`, default `a-schaefers/WorkbenchAI`, publicly), a
       personal-patch line when a commit carries the trailer, the title and the body's first
       `BODY_LINES` 20 lines, asks `Send it` / `Don't send` / `Send it, and don't ask again` (gates.ts's
       `SEND_ALWAYS`, as the mod's `askToSend`: it sends, then `wb studio ask github never --said=…`, its
@@ -15709,7 +15709,7 @@ session `dir` is the other source, which the plugin's beats carry since #1316: #
     `~/.local/share/workbench/source`; `$WB_HOME/upstream/`; Claude Code's marketplace clone and
     cache), by real path too; a plugins directory (Claude Code's, and OpenCode's package caches,
     `packageCaches`: `$XDG_CACHE_HOME/opencode/npm`, `~/.cache/opencode/npm`) whose checkout's
-    origin is upstream; or the upstream's name (patches.json's `upstream`, `a-schaefers/workbench`,
+    origin is upstream; or the upstream's name (patches.json's `upstream`, `a-schaefers/WorkbenchAI`,
     the former name) in the line, unless it runs in a developer's own clone of upstream (`git -C
     <dir> remote get-url origin`, never a gated or plugins directory). A `wb patch send` there is
     refused with `SEND_VIA_TOOL`. An MCP tool whose namespace (its server's name) holds `github`
@@ -15787,7 +15787,7 @@ session `dir` is the other source, which the plugin's beats carry since #1316: #
     and, when no wb was found, shows one warning toast titled `Workbench` (`wb isn't at <path>, which the
     plugin's options name: run bin/wb setup --opencode in your Workbench clone`, or `this install
     of the plugin brings no wb, and OpenCode's PATH has none: opencode plugin add
-    'github:a-schaefers/workbench#main' brings it, or bin/wb setup --opencode in a clone`, its
+    'github:a-schaefers/WorkbenchAI#main' brings it, or bin/wb setup --opencode in a clone`, its
     `GET_WB`, `ocplugin.GET_WB` word for word); nothing when all is well (a healthy install is
     seen in the TUI's `/plugins`, or `opencode plugin list`), nothing when the server part
     never answers (an older server, with no Workbench RPC). A no-op under `WB_TASK`. First it starts the consent forms' part (`consentTui(ctx)`),
@@ -16196,7 +16196,7 @@ session `dir` is the other source, which the plugin's beats carry since #1316: #
   content loads after the layer. Removed, the plugin's setup never runs and its TUI part never
   loads; `WB_TASK` is the second fence.
 - **Installing it.** OpenCode's own mechanism first (#1357's decision):
-  `opencode plugin add 'github:a-schaefers/workbench#main'` (`ocplugin.ADD`, `GIT_SPEC`): this
+  `opencode plugin add 'github:a-schaefers/WorkbenchAI#main'` (`ocplugin.ADD`, `GIT_SPEC`): this
   repository as a Git package, which OpenCode installs into its package cache
   (`<cache>/npm/git-workbench-<12 hex of the spec's sha256>/<generation>/node_modules/opencode-workbench`,
   `ocplugin._git_key`, `copy_of`) and adds to the global config's `plugins`
@@ -16245,7 +16245,7 @@ session `dir` is the other source, which the plugin's beats carry since #1316: #
   (`ocplugin.runs_from_cache`, `cli._install_kind`'s `opencode`): `wb update --check` says
   `OpenCode's install at <dir>: OpenCode updates it (it follows <spec>, checked at its start and
   daily)` (`ocplugin.updated_by`: the `plugins` entry whose package in the cache this is, else
-  `github:a-schaefers/workbench#main`), `wb update` `wb update leaves
+  `github:a-schaefers/WorkbenchAI#main`), `wb update` `wb update leaves
   OpenCode's install at <dir> to OpenCode: …`, both exit 0 with nothing stopped, `wb doctor` `ok
   install: OpenCode's, at <dir>: …`, and `wb patch` refuses, naming a clone and `bin/wb setup
   --opencode` there; each said git's error before (#1311's third review). `wb setup` (with
@@ -19564,9 +19564,9 @@ on an API model `kind: "api"` and `paid {cost, source}` (`bench.paid`, from `res
 ## Installing
 
 **Users** (the README's *Install*, Claude's Workbench; OpenCode Workbench's one line,
-`opencode plugin add 'github:a-schaefers/workbench#main'`: *The OpenCode plugin*):
+`opencode plugin add 'github:a-schaefers/WorkbenchAI#main'`: *The OpenCode plugin*):
 ```sh
-claude plugin marketplace add a-schaefers/workbench
+claude plugin marketplace add a-schaefers/WorkbenchAI
 claude plugin install workbench@workbench
 ```
 then `/workbench`: no third command, no PATH edit, no restart (#1190; until then a third command
@@ -19590,7 +19590,7 @@ as it starts (#1720: a yes each was more than Claude Code asks), and the request
 role can run, never held behind the rest (never on the free try's route, whose model may keep what it
 is sent: the user's code waits for a GPU model or a key); *First run* ends with `wb setup --done`, at the user's
 first no too, so it comes once (#1606). In the desktop app, where `/plugin` doesn't run: + by the prompt box, then
-Plugins, Add marketplace (`a-schaefers/workbench`), then Add plugin; a user-scope install
+Plugins, Add marketplace (`a-schaefers/WorkbenchAI`), then Add plugin; a user-scope install
 from a terminal loads in the app's local session too. The mod there: *The mod, inside*, *Surfaces*
 (#1200). `wb setup` installs the web app's service (`--no-service` skips it, *The web
 chat*) and ends with the `first run:` checklist (`cli.first_run`: OpenCode, a
@@ -19647,7 +19647,7 @@ marketplace.
 
 **Developing**: the clone is the marketplace, so plugin, `wb` and skill read the working tree:
 ```sh
-git clone https://github.com/a-schaefers/workbench ~/repos/workbench
+git clone https://github.com/a-schaefers/WorkbenchAI ~/repos/workbench
 cd ~/repos/workbench
 ln -s "$PWD/bin/wb" ~/.local/bin/wb
 ln -s "$PWD/skill/workbench" ~/.claude/skills/workbench
@@ -19662,7 +19662,7 @@ directory marketplace in place of the git one, `wb` and the skill relinked to it
 clone, its patches rebased (*Local patches*). `wb doctor`'s `install:` line says which of the three this copy is.
 
 **OpenCode alone** (2.2, #1296; *The OpenCode plugin*): OpenCode
-installs the plugin itself, `opencode plugin add 'github:a-schaefers/workbench#main'`, which brings the plugin
+installs the plugin itself, `opencode plugin add 'github:a-schaefers/WorkbenchAI#main'`, which brings the plugin
 and the wb it runs (the root `package.json`'s `files`), no clone needed. The fallback, from a clone: `wb setup
 --opencode` links `wb` and writes the plugin's entry (or gives OpenCode's own its options) with this clone's
 `bin/wb` in its options, no Claude Code skill link. `wb doctor` names
@@ -21538,7 +21538,7 @@ doc needs its own `!/` line).
   after `updated`).
 - **`patches.json`'s keys** (`source`, `upstream`) **and `patches.source_dir`'s default** → the mod's `upstreamRefusal`.
 - **Pull requests to other repos** (2026-12-02): the outbox's `dir` row (`upstream.pr_fields`, `upstream.items`' rule, `upstream.line`) ↔ `cli._send_queued_pr` ↔ `patches.open_pr` ↔ `patches.send`, which calls it with `agent_ok` (its own #1310 rule) and without `ask_push` (its gh calls are pinned by LocalPatches' send tests) or `branch_guard`; `patches.branch_refusal` ↔ `upstream.pr_fields` and `open_pr`, both refusing it. `upstream-repos.json`'s shape (`upstream.tracked`, `note_sent`) ↔ `clone_lines`; `upstream.STOPS`' `auto` wording ↔ what tracking covers. **The declared-source format** (`upstream.declared`'s docstring and regexes) ↔ any derived skill declaring `upstream:` ↔ `upstream-drift.json`'s key (`<repo>@<sha> <path>`, `_SOURCE`) ↔ `_drift_cached`, which rereads the files to drop a bumped sha. SKILL.md's *When a skill or tool you use has a bug* and patching.md's *Other repos* ↔ `wb upstream`'s `track`, `post pr` (`--dir`, `--branch`), `post issue --repo` and `drift`, and drift's `diff: gh api repos/…/compare/…` line (`upstream._said`) and `_SOURCE`'s 40-hex sha, which the steps quote (`tests/test_docs.py` pins both sides: the texts, `upstream`'s parser actions and options, and `_said`'s output).
-  **Where workbench lives on GitHub** → the mod's `UPSTREAM` and, on a rename, the old name into `FORMER_UPSTREAM` (patches.py keeps no constant: `note_install` reads the
+  **Where workbench lives on GitHub** → the mod's `UPSTREAM` and, on a rename, the old name into `FORMER_UPSTREAM` and `ocplugin.FORMER_REPOS` (an OpenCode install made under it keeps its spec; `ocplugin.REPO` is the name in use) (patches.py keeps no constant: `note_install` reads the
   remote's URL), `webpush.SUBJECT`, `scripts/github-settings.sh`, `.github/ISSUE_TEMPLATE/config.yml`, the README's badges and CONTRIBUTING.md's `gh issue` lines. **The owner's GitHub Sponsors** (`github.com/sponsors/a-schaefers`) → `.github/FUNDING.yml` (GitHub's own Sponsor button on the repo page) and the README's Sponsor button, a large badge on its own line under the tagline. **Workbench's contact** (`patches.UPSTREAM_CONTACT`, #1291) →
   `wb patch zip`'s README.txt and output (its row in *Every `wb` command* quotes the line), CONTRIBUTING.md's
   contributing line (never the README: the owner's call), *Sending a patch without GitHub*; the skill names no address ("the address it

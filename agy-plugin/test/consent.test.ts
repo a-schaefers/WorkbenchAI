@@ -485,11 +485,11 @@ test('worktree codingGate (only/ask/PostToolUse allow), claude-calls/, local_onl
       toolCall: {
         id: 'u1',
         name: 'run_command',
-        args: { CommandLine: 'gh issue create -R a-schaefers/workbench --title hi --body test', Cwd: ws },
+        args: { CommandLine: 'gh issue create -R a-schaefers/WorkbenchAI --title hi --body test', Cwd: ws },
       },
     }, deps)
     expect((upAsk as { decision?: string; reason?: string }).decision).toBe('force_ask')
-    expect((upAsk as { reason?: string }).reason).toContain('a-schaefers/workbench')
+    expect((upAsk as { reason?: string }).reason).toContain('a-schaefers/WorkbenchAI')
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -1042,7 +1042,7 @@ test('PascalCase call_mcp_tool to an external GitHub server is gated by Posting 
 
     const asked = await call(makeDeps(home))
     expect((asked as { decision?: string }).decision).toBe('force_ask')
-    expect((asked as { reason?: string }).reason).toContain('a-schaefers/workbench')
+    expect((asked as { reason?: string }).reason).toContain('a-schaefers/WorkbenchAI')
     expect((asked as { reason?: string }).reason).toContain('create_issue')
   } finally {
     rmSync(home, { recursive: true, force: true })
@@ -1077,7 +1077,7 @@ test('PascalCase call_mcp_tool with Arguments as a JSON string reaches the GitHu
 
     const asked = await call(makeDeps(home))
     expect((asked as { decision?: string }).decision).toBe('force_ask')
-    expect((asked as { reason?: string }).reason).toContain('a-schaefers/workbench')
+    expect((asked as { reason?: string }).reason).toContain('a-schaefers/WorkbenchAI')
   } finally {
     rmSync(home, { recursive: true, force: true })
   }

@@ -694,7 +694,7 @@ test('patch_send and upstream send gate in ask/daily modes, write send-ok/upstre
     writeFileSync(join(home, 'outbox', 'a1b2c3d4.json'), JSON.stringify({
       id: 'a1b2c3d4',
       kind: 'issue',
-      repo: 'a-schaefers/workbench',
+      repo: 'a-schaefers/WorkbenchAI',
       title: 'Bug report',
     }), 'utf8')
     writeFileSync(join(home, 'outbox', 'a1b2c3d4.md'), 'Issue body\n', 'utf8')

@@ -62,7 +62,7 @@ Final, from #1356's production plan (#1354), with the owner's ruling on the gate
 - **In, in this order:** Tables (#1356), Phase (#1325's M1), Owner and Away after #1309 (M2),
   Notice: extracted in TypeScript first (M3), then ported (M4).
 - **The gate classifier comes in** (the owner, 2026-11-25, on #1356, after #1296's host-shape
-  decision, https://github.com/a-schaefers/workbench/issues/1296#issuecomment-7158435888): which
+  decision, https://github.com/a-schaefers/WorkbenchAI/issues/1296#issuecomment-7158435888): which
   gate a shell command meets is a kernel decision, not host glue. One classifier over a parsed
   command, its argv words plus its redirect and `tee` targets, with closed outcomes; Claude Code
   feeds it shellparse's output, OpenCode its own scan of the command line. It is #1364's fix (a

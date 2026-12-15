@@ -25,7 +25,7 @@ from workbench import cli, console, gitops, patches, studio, toolupdates, upstre
 from tests import test_console as tc  # the modules: their test classes would run here too
 from tests import test_workbench as tw
 
-URL = "https://github.com/a-schaefers/workbench.git"
+URL = "https://github.com/a-schaefers/WorkbenchAI.git"
 BODY = f"## What and why\n{tc.PROMPT}\n"  # a pull request's or a post's body: private until sent
 UNDO = f"true {tc.ONE_WORD}"               # an undo command: a shell line the driver wrote
 PAGE_WORD = "canaryWordTool"               # a word How you work has in backticks, which no tool answers to
@@ -373,16 +373,16 @@ class Sends(Lines):
         head = git(self.clone, "rev-parse", "refs/heads/pr/fix-thing")
         line = self.one("N", "patch", "prepared a branch for upstream")
         self.assertIn("branch=pr/fix-thing", line)
-        self.assertIn("repo=a-schaefers/workbench", line)
+        self.assertIn("repo=a-schaefers/WorkbenchAI", line)
         quiet(patches.send, self.clone, "clone", "fix-thing", tc.TITLE, str(body))
         self.assertEqual(self.one("N", "patch", "forked on GitHub"),
-                         "forked on GitHub repo=a-schaefers/workbench url=github.com/someone/workbench")
+                         "forked on GitHub repo=a-schaefers/WorkbenchAI url=github.com/someone/workbench")
         self.assertEqual(self.one("N", "patch", "pushed to GitHub"),
                          f"pushed to GitHub repo=someone/workbench branch=pr/fix-thing sha={head[:12]} "
-                         "url=github.com/someone/workbench forked_from=a-schaefers/workbench")
+                         "url=github.com/someone/workbench forked_from=a-schaefers/WorkbenchAI")
         self.assertEqual(self.one("N", "patch", "pull request opened"),
-                         "pull request opened repo=a-schaefers/workbench base=main head=pr/fix-thing "
-                         "url=github.com/a-schaefers/workbench/pull/7")
+                         "pull request opened repo=a-schaefers/WorkbenchAI base=main head=pr/fix-thing "
+                         "url=github.com/a-schaefers/WorkbenchAI/pull/7")
         self.assertEqual(git(self.fork, "rev-parse", "pr/fix-thing"), head)  # it went where the log says
         self.assertTrue(any(ln.startswith("gh pr create ") for ln in self.said("V", "patch")))
         self.clean("mine.txt\n")
@@ -394,8 +394,8 @@ class Sends(Lines):
             quiet(patches.send, self.clone, "clone", "fix-thing", tc.TITLE, str(body))
         self.assertNotIn("github_pat_", str(caught.exception))
         line = self.one("N", "patch", "send failed")
-        self.assertIn('step="gh pr create" repo=a-schaefers/workbench branch=pr/fix-thing', line)
-        self.assertIn('done="forked a-schaefers/workbench to someone/workbench; pushed pr/fix-thing to '
+        self.assertIn('step="gh pr create" repo=a-schaefers/WorkbenchAI branch=pr/fix-thing', line)
+        self.assertIn('done="forked a-schaefers/WorkbenchAI to someone/workbench; pushed pr/fix-thing to '
                       'someone/workbench"', line)
         self.assertEqual([ln for ln in self.said("N", "patch") if ln.startswith("pull request opened")], [])
         self.clean("github_pat_", "11ABCDEF_xyz789")
@@ -421,10 +421,10 @@ class Sends(Lines):
             out = quiet(upstream.send, [item], send_pr)
         self.assertTrue(out[0].startswith("not sent"), out)
         self.assertEqual(self.one("N", "upstream", "send failed"),
-                         f"send failed: the post stays in the outbox id={item} kind=pr repo=a-schaefers/workbench "
+                         f"send failed: the post stays in the outbox id={item} kind=pr repo=a-schaefers/WorkbenchAI "
                          'err="gh pr create failed: timed out after 120 s (gh)"')
         self.assertRegex(self.one("N", "patch", "send failed"),
-                         r'^send failed step="gh pr create" repo=a-schaefers/workbench branch=pr/fix-thing done="forked .*" '
+                         r'^send failed step="gh pr create" repo=a-schaefers/WorkbenchAI branch=pr/fix-thing done="forked .*" '
                          r'err="timed out after 120 s \(gh\)"$')
         self.assertIn(f"--title <{len(tc.TITLE)} chars>", self.one("N", "patch", "timed out: gh pr create "))
         error = upstream.items()[0]["error"]
@@ -501,14 +501,14 @@ class Sends(Lines):
         os.environ["CLAUDECODE"] = "1"
         quiet(patches.send, self.clone, "clone", "fix-thing", tc.TITLE, str(body))  # Posting to GitHub: daily
         line = self.one("N", "upstream", "queued in the outbox")
-        self.assertRegex(line, r"^queued in the outbox id=[0-9a-f]{8} kind=pr repo=a-schaefers/workbench by=claude "
+        self.assertRegex(line, r"^queued in the outbox id=[0-9a-f]{8} kind=pr repo=a-schaefers/WorkbenchAI by=claude "
                                r'body="\d+ chars, 2 lines"$')
         upstream.path().write_text(json.dumps({"mode": "ask"}))  # the dialog per send, and no yes for this one
         with self.assertRaises(patches.PatchError):
             quiet(patches.send, self.clone, "clone", "fix-thing", tc.TITLE, str(body))
         self.assertEqual(self.one("N", "patch", "send refused"),
                          "send refused: a model's call with no yes of the user's for this send, nothing was sent "
-                         "branch=pr/fix-thing repo=a-schaefers/workbench by=claude")
+                         "branch=pr/fix-thing repo=a-schaefers/WorkbenchAI by=claude")
         upstream.path().write_text(json.dumps({"mode": "never"}))
         with self.assertRaises(patches.PatchError):
             quiet(patches.send, self.clone, "clone", "fix-thing", tc.TITLE, str(body))
@@ -525,11 +525,11 @@ class Sends(Lines):
         self.assertEqual(len(patches.settle_sent(self.clone).lines), 1)
         self.assertRegex(self.one("N", "patch", "couldn't ask GitHub"),
                          r"^couldn't ask GitHub about a sent pull request: kept the local patch "
-                         r"repo=a-schaefers/workbench pr=7 why=\"HTTP 502")
+                         r"repo=a-schaefers/WorkbenchAI pr=7 why=\"HTTP 502")
         os.environ["FAKE_GH_PR_STATE"] = "MERGED"
         self.assertEqual(patches.settle_sent(self.clone).skip, {patch})
         self.assertEqual(self.one("N", "patch", "a sent pull request merged"),
-                         "a sent pull request merged: its local patch leaves the rebase repo=a-schaefers/workbench "
+                         "a sent pull request merged: its local patch leaves the rebase repo=a-schaefers/WorkbenchAI "
                          f"pr=7 patch={patch[:12]}")
         self.clean("ghp_", "abcDEF123456")
 

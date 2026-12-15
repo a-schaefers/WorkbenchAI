@@ -493,12 +493,12 @@ class PullRequestsToOtherRepos(Base):
         (sent,) = upstream.tracked()[str(self.clone)]["sent"]
         self.assertEqual({k: sent[k] for k in ("branch", "sha", "number", "url")},
                          {"branch": "fix-x", "sha": self.fix, "number": 7,
-                          "url": "https://github.com/a-schaefers/workbench/pull/7"})  # what the fake prints
+                          "url": "https://github.com/a-schaefers/WorkbenchAI/pull/7"})  # what the fake prints
         self.assertIn("PR #7 sent", run_wb("upstream"))
 
     def test_workbenchs_own_queued_pull_request_is_sent_as_before(self):
         with mock.patch.dict(os.environ, {"CLAUDECODE": "1"}):
-            row = upstream.add("pr", "a-schaefers/workbench", str(self.body), title="Fix wb", slug="fix-wb")
+            row = upstream.add("pr", "a-schaefers/WorkbenchAI", str(self.body), title="Fix wb", slug="fix-wb")
         with mock.patch.object(patches, "open_pr", side_effect=AssertionError("a tracked clone's send")), \
                 mock.patch.object(cli, "_install_kind", return_value="clone"), \
                 mock.patch.object(patches, "send", return_value=None) as send:

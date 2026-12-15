@@ -755,12 +755,14 @@ class DocsFor20(unittest.TestCase):
         # "orchestrator agent vs subagents throughout" (lifting 2026-11-23's "agents, not subagents")
         readme = (ROOT / "README.md").read_text()
         pitch = ("\n" + readme).split("\n# ", 1)[1].split("\n\n")[1]
-        # the pitch leads with the coding-harness loop, names both GPU and API, and names no host
-        # so adding a host costs the pitch nothing; "lead agent" stays in the pitch alone
-        self.assertIn("Your lead agent plans and reviews", " ".join(pitch.split()))
-        self.assertIn("sandboxed subagents, on your GPU or an API, write and test the code", " ".join(pitch.split()))
+        # the pitch (the owner's words, 2026-12-15, with the WorkbenchAI rename) names both GPU and
+        # API and the three hosts; "lead agent" stays in the pitch alone
+        from workbench import completion
+        self.assertEqual(" ".join(pitch.split()), completion.PITCH)
+        self.assertIn("The lead agent plans, reviews", pitch)
+        self.assertIn("subagents, on your GPU or an API, write, test and run the work", " ".join(pitch.split()))
         for host in ("OpenCode", "Claude Code", "Antigravity"):
-            self.assertNotIn(host, pitch)
+            self.assertIn(host, pitch)
         self.assertLess(len(pitch), 350)                     # it is the About text too: GitHub's limit
         # the model for the coding agents: connected in OpenCode, or local (facts, not wording:
         # the README's prose passes of 2026-11-27 rewrote the line twice)

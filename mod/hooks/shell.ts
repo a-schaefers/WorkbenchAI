@@ -235,11 +235,11 @@ export function delegates(command: string): boolean {
 // commands (`spawns`, OUTWARD_TEXT). A heredoc or quoted text any other command is handed is its
 // data: a Python heredoc editing an issue body that named wb patch send was refused as a send
 // three times on 2026-11-24 (#1364).
-export const UPSTREAM = 'a-schaefers/workbench' // the GitHub home; patches.json's upstream when it has one (Couplings)
-// Its names before: the repo was renamed from claudes-workbench (the owner, 2026-11-24) and GitHub
-// redirects the old name, so a send naming it, or a clone whose origin and patches.json still say
+export const UPSTREAM = 'a-schaefers/WorkbenchAI' // the GitHub home; patches.json's upstream when it has one (Couplings)
+// Its names before: the repo was renamed from claudes-workbench (the owner, 2026-11-24), then from
+// workbench to WorkbenchAI (the owner, 2026-12-15), and GitHub redirects the old names, so a send naming it, or a clone whose origin and patches.json still say
 // it, still lands upstream and still asks first
-export const FORMER_UPSTREAM = ['a-schaefers/claudes-workbench']
+export const FORMER_UPSTREAM = ['a-schaefers/claudes-workbench', 'a-schaefers/workbench']
 export const PYTHON = /^python[\d.]*$/
 // what runs code it is handed as text (stdin, -c, -e); a shell's (STDIN_SHELL) is read as commands
 export const RUNS_CODE = /^(?:bash|sh|zsh|dash|ksh|ash|fish|python[\d.]*|node|perl|ruby|php|deno|bun)$/
