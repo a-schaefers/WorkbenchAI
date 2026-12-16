@@ -220,6 +220,7 @@ the hosts' marks and sessions, `CLAUDECODE`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_P
 `WB_TEST_HANG_SECS`.
 
 ## Conventions
+- Prose: `.claude/rules/writing.md`.
 - `wb` output is read by Claude, whose tokens are the scarce resource: short, plain, one report
   per command. Raw logs stay in files.
 - State changes go through `Task.set_status` and `append_jsonl`; never write status.json directly.
