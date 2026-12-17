@@ -215,7 +215,7 @@ Under Docker Desktop its telemetry is on by default (off in Desktop's settings).
 ### Which scope a server gets
 
 A server at user scope (the top-level `mcpServers` in `~/.claude.json`, or OpenCode's global config)
-starts with every session in every project, workbench's own `claude -p` runs included: each web-chat
+starts with every session in every project, workbench's own headless runs included: each web-chat
 turn and each schedule fire. One whose command opens an app, a Flatpak, a GPU process or a download
 then runs all day on the user's computer. A Flatpak started with no window is a background app: KDE
 Plasma puts it in the system tray, GNOME 44 and later under Background Apps. Quitting it there lasts
