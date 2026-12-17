@@ -247,7 +247,7 @@ updates wins over it):
   the end of your reply: "Updated 3 tools (the drawing app's connection, 2 skills); they take effect
   next session. Held 1: it now opens a port to the network. Say 'undo' to go back." No commands or
   flags in it, and never a message of its own to the phone.
-- **tell me first**: one question for the batch ("Update these 3 tools? …"), then as above.
+- **ask me first**: one question for the batch ("Update these 3 tools? …"), then as above.
 - **off**: say in one line what's due; change nothing.
 
 Before each update, read what changed between the installed version and the one offered (its

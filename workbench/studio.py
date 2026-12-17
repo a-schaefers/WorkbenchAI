@@ -350,7 +350,7 @@ def limit_word(v: float | None) -> str:
 # line; `ask` makes the due ones one batch question; `off` only reports (toolupdates.py)
 UPDATES = ("auto", "ask", "off")
 UPDATES_DEFAULT = "auto"
-UPDATES_WORDS = {"auto": "automatically", "ask": "tell me first", "off": "off"}
+UPDATES_WORDS = {"auto": "automatically", "ask": "ask me first", "off": "off"}
 
 
 def updates_mode() -> str:

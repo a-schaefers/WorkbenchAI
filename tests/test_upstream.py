@@ -1179,7 +1179,7 @@ esac
         row = next(r for r in settings.rows(fresh=True) if r["key"] == "tool-updates")
         self.assertEqual((row["label"], row["value"], [c["value"] for c in row["choices"]]),
                          ("Keep tools up to date", "auto", ["auto", "ask", "off"]))
-        self.assertIn("Keep tools up to date: tell me first, was automatically", run_wb("studio", "updates", "ask"))
+        self.assertIn("Keep tools up to date: ask me first, was automatically", run_wb("studio", "updates", "ask"))
         self.assertEqual(json.loads((Path(os.environ["WB_STUDIO"]) / "studio.json").read_text())["tool_updates"], "ask")
         rows, _ = store.read_jsonl(store.home() / "settings-changes.jsonl")
         self.assertEqual({k: rows[-1][k] for k in ("key", "label", "from", "to")},
@@ -1192,7 +1192,7 @@ esac
             with mock.patch.object(settings.chat, "driver_state", return_value={"driver": drv}):
                 row = next(r for r in settings.rows(fresh=True) if r["key"] == "tool-updates")
             self.assertTrue(row["choices"][0]["says"].startswith(f"{who} updates the tools it uses"), row["choices"][0])
-        self.assertTrue(toolupdates.report(doc)[0].startswith("Tools (keep up to date: tell me first): 0 updates"))
+        self.assertTrue(toolupdates.report(doc)[0].startswith("Tools (keep up to date: ask me first): 0 updates"))
 
     def test_an_opencode_servers_pin_moves_through_wbs_own_config_writer_and_only_one_word(self):
         cfg = Path(os.environ["WB_OPENCODE_CONFIG"])

@@ -1843,7 +1843,7 @@ DUE_TEXT = {
             "workbench skill's reference/patching.md says (Keeping them up to date). The user chose to "
             "update automatically, so ask nothing and say what you updated in one line.",
     "ask": "After the work in hand, run `wb upstream outdated` and follow the workbench skill's "
-           "reference/patching.md (Keeping them up to date). The user chose to be told first, so ask "
+           "reference/patching.md (Keeping them up to date). The user chose to be asked first, so ask "
            "them one question for the batch.",
 }
 
