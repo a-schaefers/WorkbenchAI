@@ -225,18 +225,25 @@ the owner's tray after every quit, all day).
 - Connect a server in the project that uses it: `claude mcp add <name> -- <command>` run from that
   project (local scope, the default), `.mcp.json` when the project's other users want it too, or the
   project's `opencode.json` for OpenCode.
-- User scope only on the user's word, and never for a server that starts an app, a Flatpak, a GPU
-  process or a download when it starts.
+- User scope only on the user's word. A server there that starts an app, a Flatpak, a GPU process or
+  a download when it starts gets `wb mcp on-demand <name>` right after it is added, so its program
+  starts at a session's first call to it. Say so in one line with its undo, `wb mcp always <name>`.
 - A Flatpak server's command is `flatpak run --die-with-parent --command=<cli> <app id> mcp`, so the
   app ends with the session that started it.
 - Work that needs no live session uses the app's CLI, which exits when the job is done
   (creative.md).
-- When `wb studio` prints `In every session: …`, move each server it names to the project that uses
-  it: copy its entry from `mcpServers` in `~/.claude.json`, `claude mcp remove -s user <name>`, then
-  `claude mcp add-json <name> '<entry>'` from that project (OpenCode: from the global config to the
-  project's `opencode.json`). Say it in one line with its undo (`claude mcp add-json -s user <name>
-  '<entry>'`). Asked first only where Asking first asks before `settings`. With no project yet, take
-  it out of user scope and add it again when a job needs it.
+- When `wb studio` prints `In every session (said once): …`, a server at user scope starts a Flatpak
+  with every session, often one another agent added. Tell the user once, as an offer (Asking first's
+  `offers` topic): at Careful a question, below it one line, and nothing under their `never ask:
+  offers` line. Give four choices and recommend the first. `wb mcp on-demand <name>` starts the app at
+  a session's first call to it, and the app ends with that session. `wb mcp always <name>` leaves the
+  server starting with every session. The server can move to the project that uses it, or go. Run only what the user picks, said in
+  one line with its undo. `wb studio` names a server once per command, so a
+  choice, or no answer, is not asked again.
+- To move a server to a project, copy its entry from `mcpServers` in `~/.claude.json`, run `claude mcp
+  remove -s user <name>`, then `claude mcp add-json <name> '<entry>'` from that project (OpenCode:
+  from the global config to the project's `opencode.json`). Its undo is `claude mcp add-json -s user
+  <name> '<entry>'`.
 
 ### Keeping them current
 

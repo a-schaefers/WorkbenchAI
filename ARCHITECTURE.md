@@ -8913,15 +8913,23 @@ ladder (`story.py` `studio.precedence`).
     PATH, and whichever looks), a name only one driver's config has carries `only_in`, even when the other
     has no servers at all; one driver alone marks none. A server whose command starts a Flatpak
     (`studio.starts_flatpak`: the program `flatpak` with `run` among its args, or one under
-    `/flatpak/exports/bin/`, in Claude Code's `command` and `args` or OpenCode's `command` list, and it
-    never raises) in a config every session loads (`studio.every_session_flatpak`: Claude Code's top-level
-    `mcpServers` and OpenCode's global servers, an `"enabled": false` one too, which OpenCode starts all
-    the same) carries `every_session_flatpak: true`, tagged `a Flatpak app in every session`. found.json's
-    top-level `every_session_flatpak` lists those names, sorted, and the report's `In every session:` line
-    names them after the group lines, to move each to the project that uses it. KDE Plasma shows a
-    windowless Flatpak in the tray and GNOME under Background Apps, and quitting it there lasts until the
-    next session, workbench's `claude -p` runs included (FilmCraft and SoundCraft at user scope came back
-    to the owner's tray after every quit, 2026-12-16).
+    `/flatpak/exports/bin/`, in Claude Code's `command` and `args` or OpenCode's `command` list, read by
+    `mcp_ondemand.argv_of`, and it never raises) in a config every session loads
+    (`studio.every_session_servers`: Claude Code's top-level `mcpServers` and OpenCode's global servers,
+    an `"enabled": false` one too, which OpenCode starts all the same) carries
+    `every_session_flatpak: true`, tagged `a Flatpak app in every session`. One whose entry runs the
+    on-demand stand-in (*MCP servers started on first use*) carries `on_demand: true`, tagged `starts when
+    first used`, and starts no Flatpak. found.json's top-level `every_session_flatpak` lists the Flatpak
+    servers' names, sorted. `every_session_new` lists those not yet said with their command as it is
+    now (`studio.said_servers`, `studio/every-session.json`), and a changed command is a new server
+    (`studio.command_of`). The report's `In every session (said once):` line names `every_session_new` after the group
+    lines, with `wb mcp on-demand <name>` and `wb mcp always <name>`. Printed from the driver's shell
+    (`written`), the line marks its names said (`studio.mark_said`), and `wb mcp always` marks its name
+    too: each server is named once (the owner, 2026-12-16: whatever the user chooses, workbench must not
+    nag). KDE Plasma shows a windowless Flatpak in the tray and GNOME under Background Apps. Quitting it
+    there lasts until the next session, workbench's headless runs included. FilmCraft and SoundCraft at
+    user scope came back to the owner's tray after each quit on 2026-12-16, and then PhotoCraft, which an
+    agent outside workbench had added at user scope.
   - **How-tos** (skills), names only (`studio.howto_names`, the names of `studio.howto_dirs`, which also says
     each one's folder and the folder it was listed in, for `wb upstream outdated`): Claude Code's `skills/*/SKILL.md` under
     `context.claude_home()`, OpenCode's (`context.opencode_skills`), the project's
@@ -9220,6 +9228,52 @@ ladder (`story.py` `studio.precedence`).
   can still make them, in the user's signed-in tab, as the user would. Claude offers it once, to a
   user on the Claude Code CLI who holds such a plan, and the user signs in; never on OpenCode, which
   has no bridge to the user's browser. Nothing in wb drives it: it is the session's own browser tool.
+
+## MCP servers started on first use
+
+`wb mcp on-demand NAME` (`workbench/mcp_ondemand.py`, an exception to feature-complete the owner made
+on 2026-12-16) keeps a server in every session but starts its program only when a session first
+calls it. PhotoCraft's Flatpak, added at Claude Code's user scope, otherwise sat in the tray all day.
+The entry's command becomes `<wb> mcp run NAME -- <its old command>`, every other key kept
+(`mcp_ondemand.wrap`, `unwrap`). `<wb>` is `wb` as PATH finds it. In Claude Code's user scope the
+change goes through `claude mcp remove -s user NAME` and `claude mcp add-json -s user NAME <entry>`,
+as wb never writes `.claude.json`, which Claude Code rewrites all day. A refused add puts the old
+entry back. `add-json -` would keep the entry off the command line, but a Claude Code session refuses
+stdin there (2.1.345). An entry with env values is therefore refused, with the change to make by
+hand. In
+OpenCode's global config the change goes through `models.own_config` (2.x's `mcp.servers.NAME`, else
+1.x's `mcp.NAME`), refused when another layer sets the server. A url entry starts nothing here and is
+left alone. `wb mcp always NAME` takes the stand-in off and records the server as said, so `wb studio`
+never names it again. Both refuse an agent's shell (exit 3) and an unattended run
+(`studio.user_decides`), and no refusal or log line holds the entry's command or env.
+
+The stand-in (`wb mcp run NAME -- PROGRAM [ARG...]`, `StandIn`) speaks MCP's stdio transport on both
+sides, and bin/wb runs it without importing the CLI. A session opens with `initialize` (the 2025
+revisions) or with `server/discover` and no handshake, each request carrying its protocol version,
+client and capabilities in `_meta` (revision 2026-07-28: Claude Code 2.1.345, seen on the wire
+2026-12-16). `$WB_HOME/mcp-on-demand/NAME.json` keeps the server's answers per way of opening and
+version, written from a session where the server ran, for this exact command (its fingerprint).
+
+With answers saved for the session's opening, the stand-in answers the opening itself, a saved
+refusal of the probe too (the session then falls back to `initialize`). It also answers `ping`, the
+lists in `REPLAYED` (`tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, by
+cursor) and under the 2025 revisions `logging/setLevel`, sent on once the server runs. A list the
+server's capabilities lack is `Method not found` (-32601). Any other request starts the server. Under
+the 2025 revisions the session's own `initialize` and `notifications/initialized` go first, its lines
+held meanwhile, and under 2026-07-28 the request goes at once. From then on every line passes both
+ways verbatim, and the stand-in asks the tools once more. Changed ones are saved, and under the 2025
+revisions the session gets `notifications/tools/list_changed` (the replayed `initialize` says
+`listChanged`). With nothing saved for the opening, the server starts at once and its answers are
+saved.
+
+A server that exits leaves each request it owed answered, a tool call as the tool's failure
+(`isError`) and anything else as `-32603`, and the next request starts it again. The session's end
+(stdin closed, SIGTERM, SIGHUP) closes the server's stdin, then terminates it after 3 s (`STOP_WAIT`)
+and kills it after 3 more. Stdout carries JSON-RPC lines alone, and a server's stray line is dropped.
+The log says each start and why (`started on its first use method=tools/call`, `nothing saved for
+this protocol version`). Measured with Claude Code 2.1.345 and PhotoCraft 0.24.6 on 2026-12-16, a
+session that never used PhotoCraft started no instance, and its first `agent_folders` call started
+one and returned the answer.
 
 ## The decision model
 
@@ -18770,6 +18824,9 @@ mark notes the last runner never delivered as taken (`_stale_notes`, *Notes*).
 | `wb studio choose "<line>"…` | | Replaces found.json's `choose` and `choose_ts`: at most 5 lines of 80 characters, each ending with `(your page)`, `(your limit)`, `(found)`, `(note <id>)` (an id only: a number in `learned` moves), `(recipe)` or `(default)`, else exit 2; no found.json yet, exit 1. |
 | `wb studio learn "<text>"` / `wb studio learn --drop <id\|N>` / `wb studio learned` | | The driver's notes (`studio.learn`, `drop`: by id, or N in `learned`'s order, 1 the newest; refusals exit 2); `learned` prints them all, newest first, then the declined offers in wb notes, `Declined offers (never made again; wb notes): <a; b>` (300 characters, `studio.declined_line`; once among these notes, so a session outside workbench mode, which wb notes never reach, still reads them here: #1751's review). Not settings. A `declined: …` text goes to `wb notes` (`Noted in wb notes, with the other answers to offers: <text>`, #1751), and any left here is moved there first. |
 | `wb studio check FILE…` | `--palette FILE` | One line a file (`studio.check_line`): an image's size, alpha, colours and colours off the palette; a sound's length, rate, channels, LUFS, true peak, peak, clipping; a video's length, size, fps, audio. Exit 1 when one is missing or unread (a sound or video nothing here reads too). |
+| `wb mcp on-demand NAME` | | *MCP servers started on first use*. Puts the stand-in in front of NAME's command in each config every session loads (Claude Code's user scope through `claude mcp`, OpenCode's global config through `models.own_config`): `NAME starts when a session first uses it (<where>). Undo: wb mcp always NAME`, then `Sessions open now keep the copy they started until they close.` Already wrapped: `already starts when first used`. A url entry: `a remote server: it starts nothing on this machine`. Not found: exit 1. A change wb can't make (env values for Claude Code, another layer, `claude` refusing) exits 1 naming the change to make by hand, never the command. An agent's shell or an unattended run: exit 3. `wb` must be on PATH. |
+| `wb mcp always NAME` | | Takes the stand-in off NAME in both configs (`… starts with every session again (<where>). Undo: wb mcp on-demand NAME`) and records NAME as said (`studio.mark_said`), so the report's `In every session (said once)` line never names it again. On a server never wrapped, only the record: `NAME keeps starting with every session, and wb studio won't name it again`. Refusals as `on-demand`'s. |
+| `wb mcp run NAME -- PROGRAM [ARG...]` | | The stand-in a wrapped entry runs (bin/wb's fast path, no CLI import). A usage error exits 2 on stderr. |
 | `wb bench add <task>` | `--step N` (the last), `--hidden PATH…`, `--check CMD`, `--name CASE` | *Bench*. Refuses what no replay could pass (no test or hidden checks, ones the base passes or its commit fails). |
 | `wb bench rm <case…>` | | `bench.remove`; rows stay; refused for an unknown case or while a run goes (#740). |
 | `wb bench list` / `wb bench report` / `wb bench stop` | `report`: `--run ID`, `--label TEXT` | Cases; per label and model results (`local tok`; with an API replay shown `agent tok` and `paid` as `wb stats`', from runs.jsonl's `paid`, #1022; `bench.use_lines`); stop the driver. |
@@ -18937,15 +18994,22 @@ $WB_HOME (~/.local/state/workbench)
                                  who: "Claude"|"OpenCode"|"another driver" (`other`, 2026-12-02)|"you", where: "terminal", cwd, sees_images: true|false|null,
                                  counts: {apps, connected, commands, generators, howtos, services}, items: [{name, group: "pictures"|"3d"|"sound"|
                                  "video"|"other"|"services", how: ["connected"|"command"|"howto"|"service"|"generator"|"app"…], online?, paid?, files_to?,
-                                 only_in?: "Claude Code"|"OpenCode", every_session_flatpak? (studio.every_session_flatpak), missing?, key? (a service's API key variable's name, never
+                                 only_in?: "Claude Code"|"OpenCode", every_session_flatpak? (studio.every_session_flatpak), on_demand? (the stand-in's entry), missing?, key? (a service's API key variable's name, never
                                  its value), key_set? (whether it is set here or in the user's login shell: services.key_value), a service's engine? (services.json has it),
                                  label?, models? ({image, audio, video} counts), makes? ([groups]), used? ([{role, kind, model, listed}]),
-                                 error?, new}], howtos_other, recipes: [{path, seen}] (newest 10), every_session_flatpak: [names],
+                                 error?, new}], howtos_other, recipes: [{path, seen}] (newest 10), every_session_flatpak: [names], every_session_new: [names not said yet],
                                  choose: [≤5 lines of ≤80, each ending with its source tag], choose_ts}
   service-models.json            the online services' model lists (services.refresh, *Online services*): {"v": 1, services:
                                  {<name>: {ts (the last try), ok_ts (the last good list), stamp (the models command's sha256[:12]),
                                  models: [{id, kind, label?, price?}], error? (the last try's line, every key's value as [key])}}};
                                  lock: locks/services.lock; one background refresh at a time: locks/services-refresh.lock
+  studio/every-session.json      the servers the report's `In every session (said once)` line named, or `wb mcp always`
+                                 kept: {"v": 1, said: {<name>: {command (studio.command_of: each driver's command's
+                                 fingerprint), ts (YYYY-MM-DD)}}}, a name whose command changed named again
+  mcp-on-demand/<name>.json      the on-demand stand-in's copy of a server's answers (*MCP servers started on first use*):
+                                 {"v": 1, command (its fingerprint, never the command), versions: {"initialize <version>"|
+                                 "discover <version>": {opening: {method, result|error}, replies: {<method>[#<cursor>]:
+                                 result}}}}, merged on each write: what the server said of itself, never the session's messages
   studio/notes.json              the driver's notes: {"v": 1, notes: [{id (6 hex), ts, text (≤200)}]}, oldest first, at most 30, no
                                  `declined:` line (moved to notes.md, #1751);
                                  lock: locks/studio.lock (the page's write and found.json's too)
@@ -21113,6 +21177,12 @@ doc needs its own `!/` line).
 
 ## Couplings: change one, change the other
 
+- The on-demand MCP stand-in (`workbench/mcp_ondemand.py`, *MCP servers started on first use*): a new MCP
+  revision's opening or start-of-session requests → `OPENINGS`, `REPLAYED`, `SESSION_META` and
+  `tests/fake_mcp.py`. `claude mcp remove` and `add-json`'s messages and exit codes → `tests/fake_claude.py`'s
+  `mcp`. An entry's shape (`argv_of`) → `studio.starts_flatpak` and `wrapped`. The report's `In every session
+  (said once)` line (`studio.every_session_line`) → `skill/workbench/reference/landscape.md`, *Which scope a
+  server gets*.
 - **The decision model** (`workbench/decide.py`, *The decision model*): **the request shape, `IMAGE_FORMS` and `TAKES`** →
   `tests/test_decide.py`'s fake server and the section's sources (re-read and re-dated when one changes); **tureen
   decide's flags and `--json` result** → `_command_question`, `_command_answer`, `_ask_command` and the test's

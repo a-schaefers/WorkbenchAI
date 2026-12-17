@@ -15282,7 +15282,8 @@ LONG_LIVED = {
 # text with spaces never.
 RECORD_TEXT = {("image", "prompt"), ("video", "prompt"), ("audio", "text"), ("studio", "text"),
                ("studio", "lines"), ("notes", "args"), ("settings", "value"),
-               ("sandbox-run", "argv")}  # a program's arguments may hold anything: one `<N chars>`
+               ("sandbox-run", "argv"), ("mcp", "command")}  # a program's arguments may hold anything,
+# a server's a token: one `<N chars>`
 RECORD_WORDS = frozenset({"on", "off", "true", "false", "yes", "no", "none", "auto", "default", *console.LEVELS})
 _NAMELIKE = re.compile(r"(?!-)[A-Za-z0-9_./:@+~,=%\-]{1,120}")
 _NUMBER = re.compile(r"[-+]?\$?\d[\d.,]*%?")
@@ -15478,6 +15479,11 @@ def _record(raw: list[str], seen: dict, code: int, crash, secs: float) -> None:
         (console.detail if quiet else console.say)("wb", words, by=_ran_by(), exit=code, s=f"{secs:.2f}", said=said)
     except Exception:
         pass
+
+
+def _mcp(a):
+    from . import mcp_ondemand
+    mcp_ondemand.cmd_mcp(a)
 
 
 def main(argv=None):
@@ -15935,6 +15941,20 @@ def parser() -> argparse.ArgumentParser:
     x.add_argument("--palette", metavar="FILE", help="count the colours outside this palette (a PNG, a .gpl, "
                    "or one #rrggbb a line)")
     s.set_defaults(f=studio.cmd_studio)
+    s = sub.add_parser("mcp", help="an MCP server that starts with every session (Claude Code's user scope, "
+                       "OpenCode's global config): start it only when a session uses it, or keep it")
+    ms = s.add_subparsers(dest="mcp_cmd", required=True)
+    x = ms.add_parser("on-demand", help="put the stand-in in front of NAME's command in every config that starts "
+                      "it with every session: its program starts only when a session first calls it")
+    x.add_argument("name", metavar="NAME")
+    x = ms.add_parser("always", help="take the stand-in off: NAME starts with every session again, and wb studio "
+                      "never names it again")
+    x.add_argument("name", metavar="NAME")
+    x = ms.add_parser("run", help="the stand-in, as a config entry runs it: answers a session's start from the "
+                      "server's saved answers, starts the server at its first other request")
+    x.add_argument("name", metavar="NAME")
+    x.add_argument("command", nargs=argparse.REMAINDER, metavar="-- PROGRAM [ARG...]")
+    s.set_defaults(f=_mcp)
     s = sub.add_parser("image", help="generate images with a local image model, for the driver to "
                        "look at and choose from")
     s.add_argument("prompt", nargs="?", help="the prompt; or pick (rank takes with the decision model, "

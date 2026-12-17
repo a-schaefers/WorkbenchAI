@@ -38,7 +38,8 @@ never this clone, and remove both once merged. `scripts/ship.sh` pushes, opens t
 auto-merge (run only when asked, in background; ARCHITECTURE.md, *Shipping to main*). Never push,
 open a PR/issue, or comment unasked.
 - **Feature-complete** (the owner, 2026-12-11, `2.6.7-3`): no new features from here—only
-  stabilization, bug fixes, security, host/provider compatibility, performance and docs.
+  stabilization, bug fixes, security, host/provider compatibility, performance and docs. The
+  owner's one exception since: `wb mcp` (2026-12-16).
 - The docs match the change; the tests the change adds or edits, alone; CI runs the rest.
 - **No flaky tests** (2026-12-05): one flaking twice (`Flaky test` warning, or red then green) is
   made deterministic (wait on the event) or deleted unasked—except security/sandbox tests (`lane`,
@@ -79,12 +80,10 @@ Seatbelt on macOS). How each part works: ARCHITECTURE.md, from *The pieces*.
 - `gitops.py`: worktrees, the review diff, commits (no hooks); a call on a task's worktree is
   pinned to its git dir (`gitdir.json`).
 - `patches.py`: `wb patch`, the user's own fixes to workbench (ARCHITECTURE.md, *Local patches*):
-  commits on branch `local` of a clone they own, rebased by `wb update` in a scratch worktree,
-  never the live tree; a marketplace clone's changes saved before Claude Code's re-clone wipes
-  them; `wb patch send`, the one fork, push and pull request (through `gh`, never a token
-  printed; under Claude Code only on the mod's dialog's yes); `wb patch zip`, the way without
-  GitHub (a .zip to email to `UPSTREAM_CONTACT`; local, no dialog). Its git calls run without hooks or a terminal, and it imports everything up front:
-  `wb patch init` deletes the copy wb runs from.
+  commits on branch `local` of a clone they own, rebased by `wb update` in a scratch worktree. `wb
+  patch send` goes through `gh` (under Claude Code only on the mod's dialog's yes), `wb patch zip` without.
+  Its git calls run without hooks or a terminal, and it imports everything up front: `wb patch
+  init` deletes the copy wb runs from.
 - `privacy.py`: an API task's standing copy that holds a credential (`copy_holds_credential`, `standing_refusal`),
   `local_only`, OpenRouter's routing, `holds_credential` (which token files an API lane hides) (ARCHITECTURE.md, *Privacy for API roles*).
 - `results.py`: results.jsonl rows (`kind`, `role`, `provider`; an API task's money, `api_usage`); read them through `store.results()`, which leaves out trials.
@@ -112,7 +111,7 @@ Seatbelt on macOS). How each part works: ARCHITECTURE.md, from *The pieces*.
   `verify.py`, `optimize.py`, `top.py` (API tasks under RUNNING, never in rack or queue), `images.py`, `audio.py`, `videos.py` (`media.py`, what
   those share; `services.py`, online services as engines): their `wb` commands. `progress.py`, `stats.py`, `lessons.py`: progress checks, the web
   app's Stats, lessons.jsonl. `transcript.py`: `wb watch`, and the runner's session `export`. `completion.py`: `wb completion`, `wb man`, `wb complete` (bin/wb's fast path), from the parser. `watch.py`:
-  inotify and pidfd waits. `chat.py` + `chat_static/`, `webpush.py`: the web chat (`headless.py`: headless threads, #1710; `sandbox.py`, a sandboxed one's turns, `door.py` a card's, `claude_code.py` either on Claude Code; `sandbox_run.py`, `wb sandbox-run`; `permit.py`, their asks; `live.py`, its refresh); `story.py`, every sentence it and the docs tell of the driver (`scripts/gen_story.py` copies them, #1355); `settings.py`,
+  inotify and pidfd waits. `mcp_ondemand.py`: `wb mcp`, an every-session MCP server started at its first use (bin/wb's fast path). `chat.py` + `chat_static/`, `webpush.py`: the web chat (`headless.py`: headless threads, #1710; `sandbox.py`, a sandboxed one's turns, `door.py` a card's, `claude_code.py` either on Claude Code; `sandbox_run.py`, `wb sandbox-run`; `permit.py`, their asks; `live.py`, its refresh); `story.py`, every sentence it and the docs tell of the driver (`scripts/gen_story.py` copies them, #1355); `settings.py`,
   its admin rows and their wb calls (*The admin table*). `try/`:
   `wb try`'s sample. `schedule.py`: `wb schedule` (a backlog on a timer, its driver headless: `claude -p` or `opencode run`; or a flow's run).
   `studio.py`: `wb studio`, what the driver can use for media (found.json, found in its shell only), How you work, the
