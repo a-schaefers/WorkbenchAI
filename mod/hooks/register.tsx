@@ -32,6 +32,7 @@ const KEEP_ON_COMPACT =
 // raised again daily until done (#1322), then a toast a week (#1720, 2026-12-03: a nag Claude Code
 // has none of; the line is Claude's to mention once, when the work is quiet).
 const SCOUT_EVERY_MS = 7 * 24 * 3600 * 1000
+const TOOLS_DUE_MS = 10_000 // `wb upstream outdated --if-due` reads a cache: never a prompt held long
 const MODELS = 'workbench-models'
 export const SCOUT_DUE = `The weekly model check is due (/${MODELS} runs it). Mention it in one line when the ` +
   'user\'s work reaches a quiet point; run it only when they ask.'
@@ -2200,6 +2201,7 @@ const mem = {
   asks: null as VerdictCache | null, // Asking first's verdicts (askVerdicts)
   updateAsked: false, // `wb update --check --if-due` ran in this load (wb keeps it weekly)
   optimizeAsked: false, // `wb optimize start --if-due` ran in this load (wb says when it's due)
+  toolsDay: '', // the local day `wb upstream outdated --if-due` last ran in this load (prompt.context)
   boundary: false, // one closed since: a moment to make room in Claude's context
   toasted: new Set<string>(),
   noticed: new Map<string, number>(), // each task's newest notice (its ts), as deliver last read
@@ -5735,6 +5737,16 @@ export const register: Register = (on, options) => {
         await scoutOffered($, now)
         blocks.push({ name: 'workbench-models-due', text: SCOUT_DUE })
       }
+    }
+    // The tools' daily check (2026-12-16: raised only by wb studio and the weekly check, no update was
+    // applied in weeks): the first prompt of a local day asks wb, whose note says what is due and what
+    // to do by the user's Keep tools up to date, once a day for every session and host
+    // (toolupdates.due_note; the OpenCode plugin's jobs.ts and Antigravity's notices.ts ask it too)
+    const day = new Date(await $.clock.now()).toDateString()
+    if (mem.toolsDay !== day) {
+      mem.toolsDay = day
+      const tools = await runWb($, ['upstream', 'outdated', '--if-due'], TOOLS_DUE_MS)
+      if (tools.ok && tools.out.startsWith('The daily check')) blocks.push({ name: 'workbench-tools-due', text: tools.out })
     }
     const { ok, out: status, aborted } = await runWb($, ['status', ...(await scope($))])
     if (!ok && !aborted) warnOnce($, 'status', `wb status failed: ${brief(status)}; wb doctor`)

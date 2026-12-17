@@ -236,15 +236,18 @@ Below, `<remote>` is the clone's `upstream` remote when it has one, else `origin
 ### Keeping them up to date
 The tools you use (connected servers, skills, clones you track, app add-ons, the apps and
 commands `wb studio` found) are kept up to date as part of the job, by you, without the user
-starting anything. Run `wb upstream outdated` when `wb studio` says `Tools: N updates` or `Tools: not checked today` (at most once a day), and
-in the weekly check (`reference/models.md`); after the job in hand, never in the middle of one.
+starting anything. Run `wb upstream outdated` once a day: when the host's daily note says the
+check is due (the first ask of a day, by whichever host asks first), when `wb studio`
+says `Tools: N updates` or `Tools: not checked today`, and in the weekly check
+(`reference/models.md`). Run it after the job in hand, never in the middle of one. When it lists
+ArtCraft apps, their skills come with them (`reference/creative.md`, *Skills for the ArtCraft apps*).
 Its first line says the user's choice (Settings, `wb studio updates`; a How you work line about
 updates wins over it):
 - **automatically** (the default): apply each update it lists, then tell the user in one line, at
   the end of your reply: "Updated 3 tools (the drawing app's connection, 2 skills); they take effect
   next session. Held 1: it now opens a port to the network. Say 'undo' to go back." No commands or
   flags in it, and never a message of its own to the phone.
-- **tell me first**: one question for the batch ("Update these 3 tools? …"), then as above.
+- **ask me first**: one question for the batch ("Update these 3 tools? …"), then as above.
 - **off**: say in one line what's due; change nothing.
 
 Before each update, read what changed between the installed version and the one offered (its

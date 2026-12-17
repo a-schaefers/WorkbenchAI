@@ -817,6 +817,31 @@ class ToolUpdates(Base):
         self.assertNotIn(toolupdates.OWN.name, [i["name"] for i in toolupdates.inventory(self.project)
                                                if i["kind"] == "git"])
 
+    def test_an_oci_remotes_app_whose_listed_commit_is_its_installed_alt_id_is_up_to_date(self):
+        # 2026-12-16: an OCI remote lists the image's id, so remote-ls --updates named all 17 ArtCraft
+        # apps every day, and flatpak update found 9 of the 12 it was asked for up to date
+        bindir = Path(self.tmp.name) / "bin"
+        bindir.mkdir()
+        (bindir / "flatpak").write_text("""#!/bin/sh
+if [ "$1" = remote-ls ]; then
+  printf 'ai.x.anicraft\t0.3.0\t2e0fea531122\n'    # its Alt-id: up to date
+  printf 'ai.x.figcraft\t0.20.0\t96405c43f805\n'   # another image: a new build
+  printf 'org.x.flathub\t2.1\tabcdef012345\n'      # its installed commit differs: an update
+  printf 'ai.x.mute\t\t\n'                         # no commit listed: an update, as before
+  exit 0
+fi
+case "$2" in
+  ai.x.anicraft) printf '        Commit: 86bf7d6bd6f2\n        Alt-id: 2e0fea53112271234c8c\n' ;;
+  ai.x.figcraft) printf '        Commit: 213752e99b72\n        Alt-id: 1111aaaa2222\n' ;;
+  org.x.flathub) printf '        Commit: 999999999999\n' ;;
+  *) exit 1 ;;
+esac
+""")
+        (bindir / "flatpak").chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{bindir}:{os.environ['PATH']}"}):
+            got = toolupdates.ask_flatpak(10)
+        self.assertEqual(got, {"updates": {"ai.x.figcraft": "0.20.0", "org.x.flathub": "2.1", "ai.x.mute": "a newer build"}})
+
     def test_node_from_a_tool_managers_clone_is_never_the_servers_checkout_but_a_projects_venv_and_build_are(self):
         # the nightly of 2026-12-03 on macOS: /opt/homebrew is Homebrew's own git clone, so `node`
         # (its Cellar, which the clone ignores) read as a checkout of /opt/homebrew and the server
@@ -1108,11 +1133,59 @@ class ToolUpdates(Base):
         self.assertIsNone(toolupdates.studio_line())                   # nothing due: nothing said
         self.assertEqual(self.asked, [])                               # never the network
 
+    def test_the_hosts_daily_note_says_what_is_due_and_what_to_do_once_a_day_for_every_session(self):
+        # 2026-12-16: only wb studio and the weekly check raised it, and in weeks no update was applied
+        def cache(**kw):
+            doc = toolupdates.read_cache()
+            doc.update(due_day="2000-01-01", said_day="2000-01-01", **kw)
+            toolupdates.cache_path().write_text(json.dumps(doc))
+        today = datetime.now().date().isoformat()
+        self.assertIsNone(toolupdates.due_note())                      # nothing here to keep: no note
+        self.assertEqual(toolupdates.read_cache()["due_day"], today)   # and wb isn't asked again today
+        cache()
+        keeps = mock.patch.object(toolupdates, "_keeps_any", return_value=True)  # a tool to keep from here on
+        keeps.start()
+        self.addCleanup(keeps.stop)
+        note = toolupdates.due_note()
+        self.assertTrue(note.startswith("The daily check of the tools you use hasn't run today. "), note)
+        self.assertIn("run `wb upstream outdated`", note)
+        self.assertIn("ask nothing", note)                             # automatically, the default
+        self.assertIsNone(toolupdates.due_note())                      # once a day, whichever session asks
+        self.assertIsNone(toolupdates.studio_line())                   # and wb studio doesn't say it again
+        cache(at=store.now(), counts={"update": 2, "read": 1, "ok": 4})
+        self.assertIn("found 3 updates.", toolupdates.due_note())
+        cache(at=store.now(), counts={"ok": 4})
+        self.assertIsNone(toolupdates.due_note())                      # checked today, nothing due
+        self.assertEqual(toolupdates.read_cache()["due_day"], today)   # marked all the same: no ask all day
+        self.assertEqual(toolupdates.read_cache()["said_day"], "2000-01-01")
+        cache(at=store.now() - 2 * 86400, counts={"update": 0, "ok": 0})
+        self.assertIsNone(toolupdates.due_note())                      # nothing here to keep: quiet a week
+        cache(at=store.now() - 8 * 86400, counts={"update": 0, "ok": 0})
+        self.assertIn("hasn't run today", toolupdates.due_note())
+        cache(at=store.now() - 2 * 86400, counts={"ok": 4})
+        self.assertIn("hasn't run today", toolupdates.due_note())      # tools here: daily
+        run_wb("studio", "updates", "ask")
+        cache()
+        self.assertIn("ask them one question for the batch", toolupdates.due_note())
+        run_wb("studio", "updates", "off")
+        cache()
+        self.assertIsNone(toolupdates.due_note())
+        self.assertEqual(toolupdates.read_cache()["due_day"], "2000-01-01")  # off: nothing asked or marked
+        with self.assertRaises(SystemExit) as e:
+            self.assertEqual(run_wb("upstream", "outdated", "--if-due"), "not due\n")
+        self.assertEqual(e.exception.code, 1)
+        run_wb("studio", "updates", "auto")
+        self.assertIn("hasn't run today", run_wb("upstream", "outdated", "--if-due"))
+        with mock.patch.dict(os.environ, {"WB_TASK": "x", "WB_ACTOR": "agent"}):
+            with self.assertRaises(toolupdates.ToolError):
+                toolupdates.due_note()                                 # never an agent's shell
+        self.assertEqual(self.asked, [])                               # never the network
+
     def test_keep_tools_up_to_date_is_a_settings_row_written_through_wb_studio_and_logged(self):
         row = next(r for r in settings.rows(fresh=True) if r["key"] == "tool-updates")
         self.assertEqual((row["label"], row["value"], [c["value"] for c in row["choices"]]),
                          ("Keep tools up to date", "auto", ["auto", "ask", "off"]))
-        self.assertIn("Keep tools up to date: tell me first, was automatically", run_wb("studio", "updates", "ask"))
+        self.assertIn("Keep tools up to date: ask me first, was automatically", run_wb("studio", "updates", "ask"))
         self.assertEqual(json.loads((Path(os.environ["WB_STUDIO"]) / "studio.json").read_text())["tool_updates"], "ask")
         rows, _ = store.read_jsonl(store.home() / "settings-changes.jsonl")
         self.assertEqual({k: rows[-1][k] for k in ("key", "label", "from", "to")},
@@ -1125,7 +1198,7 @@ class ToolUpdates(Base):
             with mock.patch.object(settings.chat, "driver_state", return_value={"driver": drv}):
                 row = next(r for r in settings.rows(fresh=True) if r["key"] == "tool-updates")
             self.assertTrue(row["choices"][0]["says"].startswith(f"{who} updates the tools it uses"), row["choices"][0])
-        self.assertTrue(toolupdates.report(doc)[0].startswith("Tools (keep up to date: tell me first): 0 updates"))
+        self.assertTrue(toolupdates.report(doc)[0].startswith("Tools (keep up to date: ask me first): 0 updates"))
 
     def test_an_opencode_servers_pin_moves_through_wbs_own_config_writer_and_only_one_word(self):
         cfg = Path(os.environ["WB_OPENCODE_CONFIG"])

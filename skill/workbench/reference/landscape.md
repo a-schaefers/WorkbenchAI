@@ -35,6 +35,11 @@ online one as such.
 
 ## Choosing how to drive an app
 
+When you create with the user, the app's window comes first: open it in front of them on the file
+and work in it through its live connection, so they watch each step and can take part
+(creative.md, *Skills for the ArtCraft apps*, *The app open in front of the user*). Headless only
+when they ask for it, or for a batch with nothing to watch. For the rest, in this order:
+
 1. **Its command line or batch mode, plus a short skill.** Smallest in context, deterministic,
    checkable by exit code, works with the window closed. Blender `-b -P`, Godot `--headless`,
    Aseprite `-b`, Inkscape `--export-*`, GIMP `-i -b`, ffmpeg.

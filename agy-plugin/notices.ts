@@ -234,6 +234,8 @@ interface JobsState {
   updateAt?: unknown
   optimizeAt?: unknown
   pendingUpdate?: unknown
+  toolsDay?: unknown     // the local day `wb upstream outdated --if-due` last ran here
+  pendingTools?: unknown // its note, for the next turn (mode.ts consumePendingTools)
 }
 
 export async function runIdleJobsIfDue(
@@ -258,13 +260,18 @@ export async function runIdleJobsIfDue(
   const isQuiet = owner.isQuietForJobs(conversationId, here)
   const updateDue = now - updateAt >= JOBS_COOLDOWN_MS
   const optimizeDue = isQuiet && now - optimizeAt >= JOBS_COOLDOWN_MS
-  if (!legacyDeepmode && !updateDue && !optimizeDue) return
+  // the tools' daily check (2026-12-16): wb says what is due once a day for every session and host
+  // (toolupdates.due_note; the Claude Code mod and the OpenCode plugin ask it too)
+  const day = new Date(now).toDateString()
+  const toolsDue = state.toolsDay !== day
+  if (!legacyDeepmode && !updateDue && !optimizeDue && !toolsDue) return
 
   let nextState: JobsState = {
     ...state,
     checkedAt: now,
     ...(updateDue ? { updateAt: now } : {}),
     ...(optimizeDue ? { optimizeAt: now } : {}),
+    ...(toolsDue ? { toolsDay: day } : {}),
   }
   const saveJobs = () => {
     try {
@@ -298,6 +305,17 @@ export async function runIdleJobsIfDue(
 
   if (optimizeDue) {
     await d.run(['optimize', 'start', '--if-due'], { session: conversationId, cwd: here, timeout: JOB_MS }).catch(() => null)
+  }
+
+  if (toolsDue) {
+    const tools = await d.run(['upstream', 'outdated', '--if-due'], {
+      session: conversationId, cwd: here, timeout: JOB_MS,
+    }).catch(() => null)
+    const note = tools && tools.code === 0 ? tools.out.trim() : ''
+    // not due today (another host said it, or Keep tools up to date is off): an older note goes too
+    const { pendingTools: _old, ...rest } = nextState
+    nextState = note.startsWith('The daily check') ? { ...rest, pendingTools: note } : rest
+    saveJobs()
   }
 }
 

@@ -1702,7 +1702,7 @@ def lang_stops() -> list:
 def _updates_stops(who: str) -> list:
     return [("auto", "Automatically (default)", f"{who} updates the tools it uses and tells you in one line; say "
              "undo to go back. A release under a week old, or one with a known problem, waits."),
-            ("ask", "Tell me first", f"{who} lists what's due and updates when you say so."),
+            ("ask", "Ask me first", f"{who} lists what's due and asks you before it updates anything."),
             ("off", "Off", f"{who} only tells you what's due.")]
 
 

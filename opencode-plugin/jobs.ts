@@ -17,6 +17,8 @@
 //   steer that doesn't resume, as the settings notes: #1720, 2026-12-03, it was a toast, a nag
 //   Claude Code has none of), SCOUT_NOTE (scout.json `offered_at`, which the mod writes too: one
 //   offer a due period for both);
+// - the tools' daily check: `wb upstream outdated --if-due` at the first tick of a local day once a
+//   session here has one to tell; wb's note a note the next turn reads, as the model check's;
 // - the web app's settings changes: `wb settings offers --if-due --json` once settings-changes.jsonl
 //   grew, into the session the web chat listens to here, else the one the user last typed in, and
 //   never while another listener's claim stands (that host says them); a change with help is a
@@ -42,6 +44,7 @@ export class Jobs {
   optimizeAsked = false
   movedAsked = false
   scoutAsked = false
+  toolsDay = ''      // the local day `wb upstream outdated --if-due` last ran in this load
   changesSize = -1   // settings-changes.jsonl's size at the last offers asked
 
   constructor(readonly lane: NoticeLane) {}
@@ -87,6 +90,21 @@ export class Jobs {
       if (r.code === 0 && r.out && sid) {
         await l.send(sid, noticeId('scout', 'offer', Math.floor(now / 1000)), SCOUT_NOTE(r.out.trim()), 'steer',
           { kind: 'scout', title: 'the weekly model check is due' }, false)
+      }
+    }
+    // The tools' daily check (2026-12-16: raised only by wb studio and the weekly check, no update was
+    // applied in weeks): the first tick of a local day once a session here has one to tell asks wb,
+    // whose note says what is due and what to do by the user's Keep tools up to date, once a day for
+    // every session and host (toolupdates.due_note; the mod's prompt.context asks it too). A note the
+    // next turn reads, as the model check's
+    const day = new Date(now).toDateString()
+    const told = l.typed || l.lastEnded
+    if (this.toolsDay !== day && told) {
+      this.toolsDay = day
+      const r = await l.deps.run(['upstream', 'outdated', '--if-due'], undefined, JOB_MS)
+      if (r.code === 0 && r.out.trim().startsWith('The daily check')) {
+        await l.send(told, noticeId('tools', 'due', Math.floor(now / 1000)), `[workbench] ${r.out.trim()}`, 'steer',
+          { kind: 'tools', title: 'the daily tool check is due' }, false)
       }
     }
     await this.offers()

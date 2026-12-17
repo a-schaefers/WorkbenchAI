@@ -1519,6 +1519,38 @@ test('#1992 Behaviour 8: Stop queues pendingUpdate in agy-jobs.json, PreInvocati
   }
 })
 
+test('the tools\' daily note the idle jobs kept is said once at the next turn, in Workbench mode or not', async () => {
+  const home = makeScratch()
+  try {
+    const repo = join(home, 'repo')
+    mkdirSync(repo, { recursive: true })
+    writeFileSync(join(home, 'setup.json'), '{"done":true}\n', 'utf8')
+    const modeDeps = makeDeps(home, { now: () => 1_700_000_000_000 })
+    await handleHook('PreInvocation', {
+      conversationId: 'conv-tools', cwd: repo, lastUserInput: '/workbench', stepIdx: 0, invocationNum: 0, initialNumSteps: 2,
+    }, modeDeps)
+    const note = 'The daily check of the tools you use found 3 updates. After the work in hand, run `wb upstream outdated`.'
+    writeFileSync(join(home, 'agy-jobs.json'), JSON.stringify({ toolsDay: 'x', pendingTools: note }), 'utf8')
+    const said = await handleHook('PreInvocation', {
+      conversationId: 'conv-tools', cwd: repo, lastUserInput: 'continue', stepIdx: 1, invocationNum: 0, initialNumSteps: 4,
+    }, modeDeps)
+    expect(textsOf(said)).toEqual([`[workbench] ${note}`])
+    expect(JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8'))).toEqual({ toolsDay: 'x' })
+    const next = await handleHook('PreInvocation', {
+      conversationId: 'conv-tools', cwd: repo, lastUserInput: 'next', stepIdx: 2, invocationNum: 0, initialNumSteps: 6,
+    }, modeDeps)
+    expect(next).toEqual({})                                                // once
+    // a conversation never in Workbench mode gets it too: the idle jobs run in every one
+    writeFileSync(join(home, 'agy-jobs.json'), JSON.stringify({ toolsDay: 'x', pendingTools: note }), 'utf8')
+    const plain = await handleHook('PreInvocation', {
+      conversationId: 'conv-plain', cwd: repo, lastUserInput: 'hello', stepIdx: 0, invocationNum: 0, initialNumSteps: 2,
+    }, modeDeps)
+    expect(textsOf(plain)).toEqual([`[workbench] ${note}`])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('#1992 Behaviour 11: PreInvocation openTasks and sessionAway adopt dead agy PID tasks in the same repo, never live ones or other drivers', async () => {
   const home = makeScratch()
   try {

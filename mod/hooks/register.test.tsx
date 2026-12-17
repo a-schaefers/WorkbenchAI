@@ -2683,6 +2683,33 @@ test('the weekly model check is raised once, in a quiet moment of a session in u
   expect(asked[0]).not.toContain('licence')          // wb scout says it beside the engines it lists
 })
 
+test('the tools\' daily check: the first prompt of a day asks wb once, and its note is a context block', async ($, on) => {
+  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks
+  const clock = mock.clock(on, { now: new Date(2027, 0, 15, 23, 58).getTime() })  // two minutes to midnight
+  const files: Record<string, string> = {}
+  fakeTasks(on, files, [])
+  on('ui.toast', () => ({ value: undefined }))
+  on('prompt.context', (_: any, e: any) => ({ blocks: e.blocks }))
+  let note = 'The daily check of the tools you use found 3 updates. After the work in hand, run `wb upstream outdated`.'
+  const runs: string[][] = []
+  on('process.run', (_: any, e: any) => {
+    runs.push(e.argv)
+    if (e.argv[1] !== 'upstream') return { value: { exitCode: 0, stdout: 'no open tasks', stderr: '' } }
+    return { value: note ? { exitCode: 0, stdout: note, stderr: '' } : { exitCode: 1, stdout: 'not due', stderr: '' } }
+  })
+  const tools = async () => (await $.prompt.context({ blocks: [] })).blocks.filter((b: any) => b.name === 'workbench-tools-due')
+  const asked = () => runs.filter(r => r[1] === 'upstream')
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect((await tools()).map((b: any) => b.text)).toEqual([note])     // a session that never used workbench too
+  expect(asked()).toEqual([['wb', 'upstream', 'outdated', '--if-due']])
+  expect(await tools()).toEqual([])                                   // once a day in this load
+  expect(asked()).toHaveLength(1)
+  await clock.advance(180_000)                                        // past midnight: wb asked again
+  note = ''                                                           // another session said it today, or off
+  expect(await tools()).toEqual([])
+  expect(asked()).toHaveLength(2)
+})
+
 for (const [what, options, mode] of [['a session that never used workbench', {}, false],
   ['a session in workbench mode with wakes off', { wake: 'off' }, true]] as const) {
   test(`#919: the weekly model check never starts a turn in ${what}, and stays due for another`, { options }, async ($, on) => {

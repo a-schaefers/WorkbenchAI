@@ -23,7 +23,8 @@ the user's own command, never the driver's (no sudo).
 - `wb upstream health <name>`: a stdio MCP server answers initialize and tools/list in 10 s,
   started as its driver's config starts it (its environment's values never printed); a skill's
   SKILL.md parses; a command answers --version.
-- `wb studio` prints one line from the cache, at most once a day, never asking the network.
+- `wb studio` prints one line from the cache, at most once a day, never asking the network. So does
+  `wb upstream outdated --if-due`, which the hosts run at a session's first prompt of the day.
 
 Only the driver's shell runs these (studio.may_write_found's rule): never an agent's (its lane is
 not the driver's environment) nor the web server's children (its PATH is a copy and it holds no
@@ -1324,15 +1325,37 @@ def ask_seed(it: dict, deadline: float) -> dict:
 
 
 def ask_flatpak(timeout: float) -> dict:
-    r = _run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application,version"], timeout)
+    """The apps `flatpak remote-ls --updates` lists, less those whose listed commit is the one
+    installed. An OCI remote lists its image's id, never the commit flatpak made from it, so it
+    names every app there, rebuilt or not: on the owner's machine (2026-12-16) 12 ArtCraft apps
+    read "a new build" every day and `flatpak update` found 9 of them up to date. The installed
+    commit keeps that id as its Alt-id (`flatpak info`, read with LC_ALL=C for its labels)."""
+    end = time.monotonic() + timeout
+    r = _run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application,version,commit"], timeout)
     if r is None or r.returncode:
         raise ToolError("flatpak remote-ls didn't answer")
     ups = {}
     for line in r.stdout.splitlines():
-        app_id, _, ver = line.partition("\t")
-        if app_id.strip():
-            ups[app_id.strip()] = ver.strip() or "a newer build"
+        app_id, ver, commit = (line.split("\t") + ["", ""])[:3]
+        app_id, commit = app_id.strip(), commit.strip()
+        if not app_id:
+            continue
+        if commit and any(i.startswith(commit) for i in _flatpak_ids(app_id, end - time.monotonic())):
+            continue
+        ups[app_id] = ver.strip() or "a newer build"
     return {"updates": ups}
+
+
+def _flatpak_ids(app_id: str, timeout: float) -> set[str]:
+    """The installed commit of ``app_id`` and its Alt-id (an OCI image's id), as `flatpak info`
+    says them; none when it didn't answer in time (the app is then said to have an update)."""
+    r = _run(["flatpak", "info", app_id], timeout, env={"LC_ALL": "C"}) if timeout > 0 else None
+    out = set()
+    for line in (r.stdout if r and not r.returncode else "").splitlines():
+        key, _, val = line.strip().partition(":")
+        if key in ("Commit", "Alt-id") and val.strip():
+            out.add(val.strip())
+    return out
 
 
 def _remote(d: str) -> str | None:
@@ -1810,6 +1833,71 @@ def studio_line(mark: bool = True) -> str | None:
             console.detail("tools", "the Tools line's day wasn't noted: it is said again today", err=console.err(e))
     return said
 
+
+
+# --- the hosts' daily note --------------------------------------------------------------------------
+
+IDLE_SECS = 7 * 86400   # a check that found nothing here to keep is the last for a week
+DUE_TEXT = {
+    "auto": "After the work in hand, run `wb upstream outdated` and keep each tool current as the "
+            "workbench skill's reference/patching.md says (Keeping them up to date). The user chose to "
+            "update automatically, so ask nothing and say what you updated in one line.",
+    "ask": "After the work in hand, run `wb upstream outdated` and follow the workbench skill's "
+           "reference/patching.md (Keeping them up to date). The user chose to be asked first, so ask "
+           "them one question for the batch.",
+}
+
+
+def _keeps_any() -> bool:
+    """Whether anything here has an index to check (`_check_key`), from what is on disk alone: a
+    skill copied with no upstream, or a hosted server, has nothing to update. A look that fails
+    says yes, so the check runs and says why."""
+    try:
+        return any(_check_key(it) is not None for it in inventory())
+    except Exception as e:  # noqa: BLE001: the note is said rather than lost
+        console.detail("tools", "the daily note's look failed: it is said", err=console.err(e))
+        return True
+
+
+def due_note() -> str | None:
+    """`wb upstream outdated --if-due`: the note a host puts in the driver's next prompt, the first
+    time it asks on a day (the mod's `workbench-tools-due` block, the OpenCode and Antigravity
+    plugins' notes). Until 2026-12-16 only `wb studio`, run for media work, and the weekly check
+    raised the check: 12 ArtCraft Flatpaks and a skills clone that changed upstream daily waited
+    for weeks with no update ever applied (the owner: "a full maintainence by you for the user,
+    chiming in to update"). Once a day for every session (due_day, marked whatever it says). None
+    with keeping up to date off, or when the last check, under IDLE_SECS old, found nothing here to
+    keep, or when nothing here has an index to check (`_keeps_any`). A note said
+    marks said_day too, so `wb studio` doesn't say it again that day."""
+    from . import studio
+    _guard()
+    mode = studio.updates_mode()
+    if mode not in DUE_TEXT:
+        return None
+    today = date.today().isoformat()
+    doc = read_cache()
+    if doc.get("due_day") == today:
+        return None
+    now, at = store.now(), doc.get("at")
+    counts = doc.get("counts") if isinstance(doc.get("counts"), dict) else {}
+    checked = isinstance(at, (int, float))
+    n = int(counts.get("update") or 0) + int(counts.get("read") or 0)
+    if checked and now - at <= CACHE_SECS:
+        head = f"The daily check of the tools you use found {_many(n, 'update')}." if n else None
+    elif checked and now - at < IDLE_SECS and not sum(int(v or 0) for v in counts.values()):
+        head = None  # nothing here to keep up to date
+    elif not _keeps_any():
+        head = None  # a fresh install with no tools: no check to send the driver to (CI's #2080 run)
+    else:
+        head = "The daily check of the tools you use hasn't run today."
+
+    def mark(d):
+        d["due_day"] = today
+        if head:
+            d["said_day"] = today
+    _update_cache(mark)
+    console.detail("tools", "the daily note", said="yes" if head else "nothing due", mode=mode, by=_by())
+    return f"{head} {DUE_TEXT[mode]}" if head else None
 
 # --- the ledger: what the driver changed, and its undo ----------------------------------------------
 

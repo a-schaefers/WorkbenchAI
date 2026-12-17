@@ -1371,7 +1371,7 @@ class AskingFirst(tw.Base):
         code, out, _ = self.wb("studio", "page", "--set-file", str(edited), "--base", ver)
         self.assertEqual(code, 0)
         self.assertEqual(out.splitlines()[-1],
-                         "How you work saved: +1 −1 lines (Settings › Keep tools up to date: tell me first)")
+                         "How you work saved: +1 −1 lines (Settings › Keep tools up to date: ask me first)")
         self.assertEqual(studio.asks("updates"), (True, "your line in How you work: always ask "
                                                         f"({studio._said_note(None)}: \"don't ask me about updates\")"))
         self.assertEqual(studio.updates_mode(), "ask")
@@ -1403,7 +1403,7 @@ class AskingFirst(tw.Base):
         self.assertEqual(studio.line_mode("coding"), "default")
         self.wb("studio", "updates", "ask")
         self.assertEqual(studio.page()[0], "Mine.\n")
-        self.assertEqual(studio.asks("updates"), (True, "Settings › Keep tools up to date: tell me first"))
+        self.assertEqual(studio.asks("updates"), (True, "Settings › Keep tools up to date: ask me first"))
 
     def test_at_careful_a_row_never_chosen_follows_the_level_where_its_gate_reads_it(self):
         # the old High said "updates: asks" while toolupdates read auto (the core's review, 2026-12-03)
