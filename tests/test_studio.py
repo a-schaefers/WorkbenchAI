@@ -217,21 +217,42 @@ class Studio(tw.Base):
             self.assertTrue(items[name].get("every_session_flatpak"), name)
         for name in ("photo", "vector", "plain", "web"):
             self.assertFalse(items[name].get("every_session_flatpak"), name)
+        self.assertEqual(doc["every_session_new"], names)  # none said yet
         said = studio.report(doc, True)
-        self.assertEqual([line for line in said if "In every session:" in line], [
-            f"  In every session: {', '.join(names)} start a Flatpak app, a tray icon each while it runs: "
-            "move each to the project that uses it"])
+        self.assertEqual([line for line in said if "In every session" in line], [
+            f"  In every session (said once): {', '.join(names)} start a Flatpak app each, a tray icon while it "
+            "runs. wb mcp on-demand <name> starts one only when a session uses it, wb mcp always <name> keeps it"])
         line = next(line for line in said if line.startswith("  Other ("))
         self.assertIn("filmcraft (connected, only in Claude Code, a Flatpak app in every session)", line)
         self.assertIn("plain (connected, only in Claude Code)", line)
-        self.assertIn("  In every session: filmcraft starts a Flatpak app, a tray icon while it runs: "
-                      "move it to the project that uses it", studio.report(dict(doc, every_session_flatpak=["filmcraft"]), True))
+        self.assertIn("  In every session (said once): filmcraft starts a Flatpak app, a tray icon while it runs. "
+                      "wb mcp on-demand filmcraft starts it only when a session uses it, "
+                      "wb mcp always filmcraft keeps it", studio.report(dict(doc, every_session_new=["filmcraft"]), True))
         # none anywhere: an empty list, and no such line
         (self.claude / ".claude.json").write_text(json.dumps({"mcpServers": {"plain": {"command": "node"}}}))
         Path(os.environ["WB_OPENCODE_CONFIG"]).write_text(json.dumps({}))
         doc = self.look()
         self.assertEqual(doc["every_session_flatpak"], [])
-        self.assertFalse([line for line in studio.report(doc, True) if line.startswith("  In every session:")])
+        self.assertFalse([line for line in studio.report(doc, True) if line.startswith("  In every session")])
+
+    def test_the_every_session_line_names_a_server_once_and_again_only_when_its_command_changes(self):
+        # the owner, 2026-12-16: whatever the user chooses, workbench mustn't become naggy
+        def user_scope(*args):
+            (self.claude / ".claude.json").write_text(json.dumps({"mcpServers": {"photocraft": {
+                "type": "stdio", "command": "flatpak", "args": ["run", *args, "ai.storyteller.photocraft", "mcp"]}}}))
+        user_scope("--command=photocraft-cli")
+        said = lambda out: [x for x in out.splitlines() if "In every session" in x]  # noqa: E731
+        code, out, _ = self.wb("studio", "--json")
+        self.assertEqual(json.loads(out)["found"]["every_session_new"], ["photocraft"])  # --json marks nothing
+        code, out, err = self.wb("studio")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(said(out)), 1)
+        self.assertEqual(said(self.wb("studio")[1]), [])  # said: quiet from now on
+        self.assertEqual(self.look()["every_session_new"], [])
+        self.assertTrue(next(it for it in self.look()["items"] if it["name"] == "photocraft")["every_session_flatpak"])
+        user_scope("--command=photocraft-cli", "--branch=beta")  # another command: a new server
+        self.assertEqual(len(said(self.wb("studio")[1])), 1)
+        self.assertEqual(said(self.wb("studio")[1]), [])
 
     def test_starts_flatpak_reads_both_shapes_and_never_raises(self):
         self.assertTrue(studio.starts_flatpak({"command": "/usr/bin/flatpak", "args": ["--user", "run", "a.b.c"]}))

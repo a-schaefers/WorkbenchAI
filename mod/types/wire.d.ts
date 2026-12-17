@@ -335,7 +335,7 @@ export type SettingChange = { ts: number; key: string; label: string; from?: unk
 /** $WB_HOME/studio/found.json (studio.discover): what the driver can use, as `wb studio` found it in its own shell */
 export type StudioItem = { name: string; group: 'pictures' | '3d' | 'sound' | 'video' | 'other' | 'services'
   how: ('connected' | 'command' | 'howto' | 'service' | 'generator' | 'app')[]; online?: boolean; paid?: boolean; files_to?: string
-  only_in?: string; missing?: boolean; new?: boolean
+  only_in?: string; every_session_flatpak?: boolean; on_demand?: boolean; missing?: boolean; new?: boolean
   /** a service's how-to (studio.service_of): the API key variable's name, never its value, and whether this shell has it set */
   key?: string; key_set?: boolean
   /** an online service (group `services`, 2026-12-04): `engine` true for services.json's (its models are engines of

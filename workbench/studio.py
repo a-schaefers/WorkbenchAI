@@ -1515,45 +1515,79 @@ def claude_servers(cwd: Path) -> dict[str, dict]:
 
 
 def starts_flatpak(entry) -> bool:
-    """Whether a connected server's entry runs a Flatpak app: Claude Code's shape is
-    {"command": str, "args": [str, ...]}, OpenCode's {"command": [str, ...]}, the program first. A
-    `flatpak` program with `run` among its args, or a path under /flatpak/exports/bin/ (an
-    exported app's launcher). Never raises: an entry is the user's file."""
-    if not isinstance(entry, dict):
+    """Whether a connected server's entry runs a Flatpak app (either driver's shape,
+    mcp_ondemand.argv_of): a `flatpak` program with `run` among its args, or a path under
+    /flatpak/exports/bin/ (an exported app's launcher). False for the on-demand stand-in's entry,
+    which starts nothing until a session uses it. Never raises: an entry is the user's file."""
+    from . import mcp_ondemand
+    argv = mcp_ondemand.argv_of(entry)
+    if not argv:
         return False
-    cmd = entry.get("command")
-    if isinstance(cmd, list):
-        if not cmd or not all(isinstance(x, str) for x in cmd):
-            return False
-        prog, args = cmd[0], cmd[1:]
-    elif isinstance(cmd, str):
-        args = entry.get("args", [])  # Claude Code leaves out an empty args
-        if not isinstance(args, list) or not all(isinstance(x, str) for x in args):
-            return False
-        prog = cmd
-    else:
-        return False
+    prog, args = argv[0], argv[1:]
     return (os.path.basename(prog) == "flatpak" and "run" in args) or "/flatpak/exports/bin/" in prog.replace(os.sep, "/")
 
 
-def every_session_flatpak() -> list[str]:
-    """The sorted, de-duplicated names of the servers that start a Flatpak app in every session
-    of their driver: Claude Code's user scope (.claude.json's top-level mcpServers, never a
-    project's) and OpenCode's global ones, a turned off one too (OpenCode starts those all the
-    same). A windowless Flatpak instance is a tray icon to KDE while it runs (2026-12-16)."""
-    names: set[str] = set()
+def every_session_servers() -> dict[str, dict[str, dict]]:
+    """The servers that start in every session of their driver, by name, each driver's entry:
+    Claude Code's user scope (.claude.json's top-level mcpServers, never a project's) and
+    OpenCode's global ones, a turned off one too (OpenCode starts those all the same)."""
+    out: dict[str, dict[str, dict]] = {}
     top = _json_file(claude_config()).get("mcpServers")
-    for name, entry in (top or {}).items() if isinstance(top, dict) else ():
-        if starts_flatpak(entry):
-            names.add(str(name))
+    for name, entry in top.items() if isinstance(top, dict) else ():
+        if isinstance(entry, dict):
+            out.setdefault(str(name), {})["Claude Code"] = entry
     from . import context
     try:
         found = context.users_mcp_servers()  # as opencode_servers wraps it, but `enabled: false` too
     except (RuntimeError, OSError) as e:
         _skipped("OpenCode's connected servers", e)
         found = {}
-    names.update(str(n) for n, e in found.items() if isinstance(e, dict) and starts_flatpak(e))
-    return sorted(names)
+    for name, entry in found.items():
+        if isinstance(entry, dict):
+            out.setdefault(str(name), {})["OpenCode"] = entry
+    return out
+
+
+def every_session_flatpak(servers: dict | None = None) -> list[str]:
+    """The sorted names of every_session_servers that start a Flatpak app. A windowless Flatpak
+    instance is a tray icon to KDE while it runs, back after every quit while a session is open
+    (FilmCraft and SoundCraft at user scope, 2026-12-16)."""
+    servers = every_session_servers() if servers is None else servers
+    return sorted(n for n, by in servers.items() if any(starts_flatpak(e) for e in by.values()))
+
+
+# The report's `In every session` line names a server once (the owner, 2026-12-16: whatever the
+# user chooses, workbench mustn't become naggy): the first look from the driver's shell that
+# prints it records the name and its command's fingerprint here, and `wb mcp always` does too.
+# A changed command is a new server, named again.
+SAID = "every-session.json"
+
+
+def said_path() -> Path:
+    return state_dir() / SAID
+
+
+def said_servers() -> dict[str, dict]:
+    doc = store.read_json(said_path(), {}) or {}
+    said = doc.get("said") if isinstance(doc, dict) else None
+    return said if isinstance(said, dict) else {}
+
+
+def command_of(by: dict[str, dict]) -> str:
+    """The fingerprint of a server's commands, each driver's (mcp_ondemand.fingerprint)."""
+    from . import mcp_ondemand
+    return mcp_ondemand.fingerprint([[d, mcp_ondemand.argv_of(by[d])] for d in sorted(by)])
+
+
+def mark_said(names, servers: dict | None = None) -> None:
+    """Record ``names`` as said, with their commands as they are now."""
+    servers = every_session_servers() if servers is None else servers
+    with _lock():
+        said = said_servers()
+        for n in names:
+            if n in servers:
+                said[n] = {"command": command_of(servers[n]), "ts": time.strftime("%Y-%m-%d")}
+        store.write_json(said_path(), {"v": 1, "said": said})
 
 
 def opencode_servers() -> dict[str, dict]:
@@ -1824,7 +1858,11 @@ def discover(cwd: Path | None = None, page_text: str | None = None, before: dict
     # none: gated on both having servers, every Claude Code server was listed as OpenCode's to use
     # when OpenCode had none of its own (the PR A review, 2026-12-02). One driver alone marks none.
     both = drivers_here() >= {"Claude Code", "OpenCode"}
-    tray = set(every_session_flatpak())  # one read of both configs, not one per server
+    servers = every_session_servers()  # one read of both configs, not one per server
+    tray = set(every_session_flatpak(servers))
+    said = said_servers()
+    fresh = sorted(n for n in tray if (said.get(n) or {}).get("command") != command_of(servers[n]))
+    from . import mcp_ondemand
     for name in dict.fromkeys([*claude, *opencode]):
         entry = claude.get(name) or opencode.get(name) or {}
         online, host = _remote(entry)
@@ -1833,6 +1871,8 @@ def discover(cwd: Path | None = None, page_text: str | None = None, before: dict
             extra.update(online=True, files_to=host)
         if name in tray:
             extra["every_session_flatpak"] = True
+        if any(mcp_ondemand.wrapped(e) for e in (claude.get(name), opencode.get(name)) if e):
+            extra["on_demand"] = True
         if both and (name in claude) != (name in opencode):
             extra["only_in"] = "Claude Code" if name in claude else "OpenCode"
         hit = pair(name)
@@ -1898,7 +1938,7 @@ def discover(cwd: Path | None = None, page_text: str | None = None, before: dict
                                                                for it in items),
                        "howtos": len(howtos), "services": sum("service" in it["how"] for it in items)},
             "items": items, "howtos_other": other_howtos, "recipes": recipes,
-            "every_session_flatpak": sorted(tray)}
+            "every_session_flatpak": sorted(tray), "every_session_new": fresh}
 
 
 def look(cwd: Path | None = None) -> tuple[dict, bool]:
@@ -1984,9 +2024,21 @@ def _tags(it: dict) -> str:
         bits.append(f"only in {it['only_in']}")
     if it.get("every_session_flatpak"):
         bits.append("a Flatpak app in every session")
+    if it.get("on_demand"):
+        bits.append("starts when first used")
     if it.get("new"):
         bits.append("new")
     return ", ".join(bits)
+
+
+def every_session_line(names: list[str]) -> str:
+    """The report's line for servers that start a Flatpak app in every session, said once."""
+    one = len(names) == 1
+    n = names[0] if one else "<name>"
+    return (f"  In every session (said once): {', '.join(names)} "
+            f"{'starts a Flatpak app' if one else 'start a Flatpak app each'}, a tray icon while it runs. "
+            f"wb mcp on-demand {n} starts {'it' if one else 'one'} only when a session uses it, "
+            f"wb mcp always {n} keeps it")
 
 
 def report(doc: dict, written: bool) -> list[str]:
@@ -2007,11 +2059,8 @@ def report(doc: dict, written: bool) -> list[str]:
         out.append(f"  {GROUP_NAMES[g]} ({len(rows)}): {', '.join(shown)}{more}")
     if doc.get("howtos_other"):
         out.append(f"  Other how-tos: {doc['howtos_other']} (pair with no tool here)")
-    if names := doc.get("every_session_flatpak"):
-        one = len(names) == 1
-        out.append(f"  In every session: {', '.join(names)} {'starts' if one else 'start'} a Flatpak app, "
-                   f"a tray icon {'' if one else 'each '}while it runs: move {'it' if one else 'each'} "
-                   "to the project that uses it")
+    if names := doc.get("every_session_new"):
+        out.append(every_session_line(names))
     sees = doc.get("sees_images")
     out.append("  Sees pictures: " + ("yes" if sees else "no: check them by measuring (wb studio check)"
                                       if sees is False else "unknown"))
@@ -2080,6 +2129,11 @@ def cmd_studio(a) -> None:
         if tools := toolupdates.studio_line(mark=written):
             out.append(tools)
         print("\n".join(out))
+        if written and doc.get("every_session_new"):
+            try:
+                mark_said(doc["every_session_new"])
+            except OSError as e:
+                console.detail("studio", "the servers named weren't recorded as said", err=console.err(e))
         return
     if sub in ("level", "ask", "asks"):
         _cmd_asking(a, sub)

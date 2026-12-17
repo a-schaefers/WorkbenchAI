@@ -854,6 +854,9 @@ class Commands(Log):
             self.assertEqual(self.words(*line), " ".join(line[:-1]) + f" <{len(ONE_WORD)} chars>")
         self.assertEqual(self.words("studio", "choose", ONE_WORD, "two"), f"studio choose <{len(ONE_WORD) + 4} chars>")
         self.assertEqual(self.words("notes", "drop", "3", "4"), "notes drop 3 4")
+        # an MCP server's command, which can hold a token (wb mcp run, 2026-12-16)
+        self.assertEqual(self.words("mcp", "run", "photo", "--", "srv", "--api-key=CANARY-1"),
+                         f"mcp run photo <{len('srv --api-key=CANARY-1')} chars>")
 
     def test_the_record_says_the_command_as_it_was_given(self):
         # the reviewers (2026-12-06): --no-self-review was recorded as --self-review, and a

@@ -20,7 +20,13 @@ projects/<cwd slug>/<session>.jsonl. Its usage: 100 input, 20 output tokens a ru
 total_cost_usd 0.0123.
 
 `claude setup-token`: a few lines as Claude Code prints them around a sign-in, the token
-FAKE_TOKEN in two writes (a pty may hand it to wb in pieces), exit FAKE_SETUP_EXIT (0)."""
+FAKE_TOKEN in two writes (a pty may hand it to wb in pieces), exit FAKE_SETUP_EXIT (0).
+
+`claude mcp remove -s user NAME` and `claude mcp add-json -s user NAME JSON`, as `wb mcp` runs them:
+the top-level mcpServers of CLAUDE_CONFIG_DIR's .claude.json, refused as Claude Code 2.1.x refuses
+them (a name missing, a name already there, `-` for stdin inside a session: probed 2026-12-16), and
+add-json refused with exit 1 for an entry whose JSON holds FAKE_MCP_ADD_FAIL. Each call is a line
+of FAKE_RUNS."""
 import json
 import os
 import sys
@@ -104,8 +110,47 @@ def turn(argv: list[str]) -> int:
     return 1 if result["is_error"] else 0
 
 
+def mcp(argv: list[str]) -> int:
+    if os.environ.get("FAKE_RUNS"):
+        with open(os.environ["FAKE_RUNS"], "a") as f:
+            f.write(json.dumps({"argv": argv}) + "\n")
+    cfg = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
+    try:
+        with open(cfg) as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        doc = {}
+    servers = doc.setdefault("mcpServers", {})
+    if flag(argv, "-s") != "user" or argv[1] not in ("remove", "add-json"):
+        print(f"fake claude: no such use: {argv}", file=sys.stderr)
+        return 1
+    if argv[1] == "remove":
+        name = argv[-1]
+        if name not in servers:
+            print(f'No MCP server named "{name}" in user scope', file=sys.stderr)
+            return 1
+        del servers[name]
+    else:
+        name, entry = argv[-2], argv[-1]
+        if entry == "-":
+            print("Reading the JSON from stdin is refused inside a Claude Code session", file=sys.stderr)
+            return 1
+        if name in servers:
+            print(f"MCP server {name} already exists in user config", file=sys.stderr)
+            return 1
+        if (bad := os.environ.get("FAKE_MCP_ADD_FAIL")) and bad in entry:
+            print("Invalid configuration", file=sys.stderr)
+            return 1
+        servers[name] = json.loads(entry)
+    with open(cfg, "w") as f:
+        json.dump(doc, f)
+    return 0
+
+
 def main() -> int:
     argv = sys.argv[1:]
+    if argv[:1] == ["mcp"]:
+        return mcp(argv)
     if argv[:1] == ["setup-token"]:
         return setup_token()
     if "-p" in argv:

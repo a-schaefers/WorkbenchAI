@@ -528,6 +528,8 @@
     if (it.paid) out.push({ t: t('paid') })
     if (it.online && it.files_to) out.push({ t: t('files go to {where}', { where: it.files_to }) })
     if (it.only_in) out.push({ t: t('only in {where}', { where: it.only_in }) })
+    if (it.every_session_flatpak) out.push({ t: t('a Flatpak app in every session') })
+    if (it.on_demand) out.push({ t: t('starts when first used') })
     if (it.new) out.push({ t: t('new'), cls: 'sd-new' })
     return out
   }
