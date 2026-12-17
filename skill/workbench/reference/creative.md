@@ -335,6 +335,15 @@ The daily check then lists the clone beside the apps' Flatpaks, and you update b
 old, the rule for tracked checkouts. After a pull, link a skill
 upstream added for an app installed here, and remove the link of one it dropped.
 
+ArtCraft's setup includes the ArtCraft Launcher, whatever else the user asked for (the owner,
+2026-12-16: "when you assist a user setting up artcraft the launcher should be included with
+whatever else they're requesting"). Its Settings › AI agents is where the user lets agents into
+the apps' windows (*The app open in front of the user*). Install it with the first app, or at the
+next ArtCraft job where apps are installed without it, the way ArtCraft ships it on this
+platform. On Linux that is the Flatpak `ai.storyteller.artcraft-launcher` from ArtCraft's signed
+remote, for the user alone like the apps. On macOS and Windows it is the Launcher's own installer
+(the `storytold/craft-launcher` releases), which installs the apps there.
+
 If the app isn't installed yet, install it the way ArtCraft ships it on this platform (for Linux,
 ArtCraft's signed Flatpak remote for the user alone, no sudo). Say so in one line as it starts
 ("installing <app>, about N MB"), asked first only where Asking first asks before `installs`. A
@@ -350,10 +359,13 @@ its control channel. Take that route first, even where the skill's own ladder pu
 CLI first. Its MCP tools then show each step in the window. Headless only when the user asks for it, or for a batch with nothing to watch (a folder of
 files converted), said in one line.
 
-Some apps let agents into the open window only with the user's consent: the app's Preferences ›
-AI Integrations (PhotoCraft's Connect AI agents), or ArtCraft Launcher › Settings › AI agents.
-Until it is on, the app's MCP server runs headless and lists no `ui_*` tools. That switch is the
-user's. Open the settings for them and say in one line what to turn on, never set it yourself.
+An ArtCraft app lets agents into its open window only with the user's consent, given in the
+ArtCraft Launcher (Settings › AI agents, the Flatpak `ai.storyteller.artcraft-launcher`), with
+the app's own Preferences › Integrations › Allow Agent Control on too. Until both are on, the
+app's MCP server runs headless and nothing it makes shows in the window (PhotoCraft 0.21.0 on 2026-12-16 has no
+switch for that consent in its Preferences). The switch is the user's. Open the Launcher for
+them and say in one line what to turn on, never set it yourself. A server started while the consent was off stays
+headless until its client reconnects to it.
 
 An app's MCP server, when a job needs one, is connected in that job's project with `flatpak run
 --die-with-parent`. A Flatpak started in every session stays in the user's tray all day, so user
