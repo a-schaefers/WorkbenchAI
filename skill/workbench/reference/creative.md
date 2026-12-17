@@ -359,15 +359,29 @@ its control channel. Take that route first, even where the skill's own ladder pu
 CLI first. Its MCP tools then show each step in the window. Headless only when the user asks for it, or for a batch with nothing to watch (a folder of
 files converted), said in one line.
 
-An ArtCraft app lets agents into its open window only with the user's consent, given in the
-ArtCraft Launcher's Settings under AI agents (MCP), with Allow MCP connections to Craft apps. The
-app's own Preferences › Integrations › Allow Agent Control must be on too. Until both are, the
-app's MCP server runs headless and nothing it makes shows in the window. Launcher 0.21.0 shows
-that page only with its preview flag on (start it with `CRAFT_FLAGS=AI-MCP`). With the switch on, its
-Flatpak lists the apps from ArtCraft's Flatpak remote on its Apps page but counts 0 that agents
-can use, so the consent doesn't reach them (PhotoCraft 0.24.6, 2026-12-16). The switch is the user's. Open the Launcher for them and say in
-one line what to turn on, never set it yourself. A server started while the consent was off stays
-headless until its client reconnects to it.
+An ArtCraft app's MCP server works in the open window only once the app lets agents in.
+Otherwise it runs headless, and nothing it makes shows in the window. Set that up for each app
+with the first job that creates in it, said in one line, in this order:
+
+1. The app's own Preferences › Integrations › Allow Agent Control is on. It is the user's
+   consent, so when it is off, open the app's Preferences for them and say what to turn on.
+2. ArtCraft's way is the Launcher's Settings under AI agents (MCP), Allow MCP connections to
+   Craft apps, also the user's to turn on. Launcher 0.21.0 shows that page only with
+   `CRAFT_FLAGS=AI-MCP`. As a Flatpak it then counts 0 apps agents can use, though its Apps page
+   lists them, so the switch doesn't reach the apps (PhotoCraft 0.24.6, 2026-12-16).
+3. Where the Launcher's switch doesn't reach the app, give the app its own control port and
+   token file, which the app and its MCP server both read (PhotoCraft's
+   `PHOTOCRAFT_CONTROL_PORT` and `PHOTOCRAFT_CONTROL_TOKEN_FILE`, each app's skill names its
+   own). On Linux run `flatpak override --user --env=PHOTOCRAFT_CONTROL_PORT=<a free port>
+   --env=PHOTOCRAFT_CONTROL_TOKEN_FILE=<its settings folder>/bridge.token
+   ai.storyteller.photocraft`, one port for each app, and restart the app if it is open with
+   nothing unsaved. The app then listens on 127.0.0.1 at every start and writes the token
+   file with mode 600. Its MCP server prints `bridging to the app on 127.0.0.1:<port>` and lists
+   `ui_*` tools. `flatpak override --user --unset-env=` with the same two names undoes it.
+
+With the app closed, each call fails with `cannot connect`. Open the app and call again, as the
+server connects on every call. For a headless job, pass `--headless` to the app's `mcp`. A
+server started before the app let agents in stays headless until its client reconnects to it.
 
 An app's MCP server, when a job needs one, is connected in that job's project with `flatpak run
 --die-with-parent`. A Flatpak started in every session stays in the user's tray all day, so user
