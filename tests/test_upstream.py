@@ -842,6 +842,24 @@ esac
             got = toolupdates.ask_flatpak(10)
         self.assertEqual(got, {"updates": {"ai.x.figcraft": "0.20.0", "org.x.flathub": "2.1", "ai.x.mute": "a newer build"}})
 
+    def test_a_publishers_launcher_is_checked_with_its_apps_and_another_publishers_is_not(self):
+        # 2026-12-16: the ArtCraft Launcher holds the consent for agents, and no studio look finds it
+        bindir = Path(self.tmp.name) / "bin"
+        bindir.mkdir()
+        (bindir / "flatpak").write_text("""#!/bin/sh
+printf 'ai.x.photocraft\tPhotoCraft\t0.21.0\n'
+printf 'ai.x.artcraft-launcher\tArtCraft Launcher\t0.21.0\n'
+printf 'ai.x.figcraft\tFigCraft\t0.21.0\n'      # not found by studio: left out
+printf 'org.y.game-launcher\tGame Launcher\t1.0\n'
+printf 'org.z.other\tOther\t2.0\n'
+""")
+        (bindir / "flatpak").chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{bindir}:{os.environ['PATH']}"}):
+            got = toolupdates._flatpak_apps({"photocraft"})
+            none = toolupdates._flatpak_apps({"other"})
+        self.assertEqual([a["id"] for a in got], ["ai.x.photocraft", "ai.x.artcraft-launcher"])
+        self.assertEqual([a["id"] for a in none], ["org.z.other"])
+
     def test_node_from_a_tool_managers_clone_is_never_the_servers_checkout_but_a_projects_venv_and_build_are(self):
         # the nightly of 2026-12-03 on macOS: /opt/homebrew is Homebrew's own git clone, so `node`
         # (its Cellar, which the clone ignores) read as a checkout of /opt/homebrew and the server
