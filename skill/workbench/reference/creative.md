@@ -331,8 +331,8 @@ the user automatically"). Link an app's skill when you install the app, or when 
 3. `wb upstream track <clone>`, so the daily check covers it.
 
 The daily check then lists the clone beside the apps' Flatpaks, and you update both as
-`reference/patching.md` says (*Keeping them up to date*). A commit is offered once it is 7 days
-old, the rule for tracked checkouts. After a pull, link a skill
+`reference/patching.md` says (*Keeping them up to date*), the newest commit as soon as it lands.
+After a pull, link a skill
 upstream added for an app installed here, and remove the link of one it dropped.
 
 If the app isn't installed yet, install it the way ArtCraft ships it on this platform (for Linux,
