@@ -20152,7 +20152,9 @@ weeks without an update (the owner: "a full maintainence by you for the user, ch
   registry document (`registry.npmjs.org/<pkg>`: every version's date), PyPI's JSON (`pypi.org/pypi/<pkg>/json`,
   yanked files skipped), crates.io (`/api/v1/crates/<pkg>`, yanked skipped); `git fetch --no-tags` of the checkout's
   remote (no hooks, no prompt: `patches._git`, `_net_env`; its remote-tracking refs move, never a branch or a file);
-  `flatpak remote-ls --updates --app`; a package manager's own read-only check, once for all its packages (`MANAGED`,
+  `flatpak remote-ls --updates --app`, less each app whose listed commit is its installed commit or Alt-id (`flatpak
+  info` with LC_ALL=C, `_flatpak_ids`: an OCI remote lists its image's id, so every app there read `a new build`
+  daily, 2026-12-16); a package manager's own read-only check, once for all its packages (`MANAGED`,
   `MANAGER_SECS` 15 s): `checkupdates` (pacman-contrib: a temporary copy of the databases, never root, never `pacman
   -Sy`; missing: `not checked (checkupdates isn't installed: pacman-contrib)`), `yay -Qua` or `paru -Qua` for the AUR,
   `apt list --upgradable` (the lists as of the last `apt update`), `dnf check-update -q` (exit 100: updates; dnf4's

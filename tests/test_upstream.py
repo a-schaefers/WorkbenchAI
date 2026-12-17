@@ -817,6 +817,31 @@ class ToolUpdates(Base):
         self.assertNotIn(toolupdates.OWN.name, [i["name"] for i in toolupdates.inventory(self.project)
                                                if i["kind"] == "git"])
 
+    def test_an_oci_remotes_app_whose_listed_commit_is_its_installed_alt_id_is_up_to_date(self):
+        # 2026-12-16: an OCI remote lists the image's id, so remote-ls --updates named all 17 ArtCraft
+        # apps every day, and flatpak update found 9 of the 12 it was asked for up to date
+        bindir = Path(self.tmp.name) / "bin"
+        bindir.mkdir()
+        (bindir / "flatpak").write_text("""#!/bin/sh
+if [ "$1" = remote-ls ]; then
+  printf 'ai.x.anicraft\t0.3.0\t2e0fea531122\n'    # its Alt-id: up to date
+  printf 'ai.x.figcraft\t0.20.0\t96405c43f805\n'   # another image: a new build
+  printf 'org.x.flathub\t2.1\tabcdef012345\n'      # its installed commit differs: an update
+  printf 'ai.x.mute\t\t\n'                         # no commit listed: an update, as before
+  exit 0
+fi
+case "$2" in
+  ai.x.anicraft) printf '        Commit: 86bf7d6bd6f2\n        Alt-id: 2e0fea53112271234c8c\n' ;;
+  ai.x.figcraft) printf '        Commit: 213752e99b72\n        Alt-id: 1111aaaa2222\n' ;;
+  org.x.flathub) printf '        Commit: 999999999999\n' ;;
+  *) exit 1 ;;
+esac
+""")
+        (bindir / "flatpak").chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{bindir}:{os.environ['PATH']}"}):
+            got = toolupdates.ask_flatpak(10)
+        self.assertEqual(got, {"updates": {"ai.x.figcraft": "0.20.0", "org.x.flathub": "2.1", "ai.x.mute": "a newer build"}})
+
     def test_node_from_a_tool_managers_clone_is_never_the_servers_checkout_but_a_projects_venv_and_build_are(self):
         # the nightly of 2026-12-03 on macOS: /opt/homebrew is Homebrew's own git clone, so `node`
         # (its Cellar, which the clone ignores) read as a checkout of /opt/homebrew and the server

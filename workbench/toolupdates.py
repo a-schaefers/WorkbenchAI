@@ -1325,15 +1325,37 @@ def ask_seed(it: dict, deadline: float) -> dict:
 
 
 def ask_flatpak(timeout: float) -> dict:
-    r = _run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application,version"], timeout)
+    """The apps `flatpak remote-ls --updates` lists, less those whose listed commit is the one
+    installed. An OCI remote lists its image's id, never the commit flatpak made from it, so it
+    names every app there, rebuilt or not: on the owner's machine (2026-12-16) 12 ArtCraft apps
+    read "a new build" every day and `flatpak update` found 9 of them up to date. The installed
+    commit keeps that id as its Alt-id (`flatpak info`, read with LC_ALL=C for its labels)."""
+    end = time.monotonic() + timeout
+    r = _run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application,version,commit"], timeout)
     if r is None or r.returncode:
         raise ToolError("flatpak remote-ls didn't answer")
     ups = {}
     for line in r.stdout.splitlines():
-        app_id, _, ver = line.partition("\t")
-        if app_id.strip():
-            ups[app_id.strip()] = ver.strip() or "a newer build"
+        app_id, ver, commit = (line.split("\t") + ["", ""])[:3]
+        app_id, commit = app_id.strip(), commit.strip()
+        if not app_id:
+            continue
+        if commit and any(i.startswith(commit) for i in _flatpak_ids(app_id, end - time.monotonic())):
+            continue
+        ups[app_id] = ver.strip() or "a newer build"
     return {"updates": ups}
+
+
+def _flatpak_ids(app_id: str, timeout: float) -> set[str]:
+    """The installed commit of ``app_id`` and its Alt-id (an OCI image's id), as `flatpak info`
+    says them; none when it didn't answer in time (the app is then said to have an update)."""
+    r = _run(["flatpak", "info", app_id], timeout, env={"LC_ALL": "C"}) if timeout > 0 else None
+    out = set()
+    for line in (r.stdout if r and not r.returncode else "").splitlines():
+        key, _, val = line.strip().partition(":")
+        if key in ("Commit", "Alt-id") and val.strip():
+            out.add(val.strip())
+    return out
 
 
 def _remote(d: str) -> str | None:
