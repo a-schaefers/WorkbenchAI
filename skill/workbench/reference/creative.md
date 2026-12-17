@@ -360,11 +360,13 @@ CLI first. Its MCP tools then show each step in the window. Headless only when t
 files converted), said in one line.
 
 An ArtCraft app lets agents into its open window only with the user's consent, given in the
-ArtCraft Launcher (Settings › AI agents, the Flatpak `ai.storyteller.artcraft-launcher`), with
-the app's own Preferences › Integrations › Allow Agent Control on too. Until both are on, the
-app's MCP server runs headless and nothing it makes shows in the window (PhotoCraft 0.21.0 on 2026-12-16 has no
-switch for that consent in its Preferences). The switch is the user's. Open the Launcher for
-them and say in one line what to turn on, never set it yourself. A server started while the consent was off stays
+ArtCraft Launcher's Settings under AI agents (MCP), with Allow MCP connections to Craft apps. The
+app's own Preferences › Integrations › Allow Agent Control must be on too. Until both are, the
+app's MCP server runs headless and nothing it makes shows in the window. Launcher 0.21.0 shows
+that page only with its preview flag on (start it with `CRAFT_FLAGS=AI-MCP`). Its Flatpak also
+finds no app installed from ArtCraft's Flatpak remote, so the consent doesn't reach them there
+(PhotoCraft 0.24.6, 2026-12-16). The switch is the user's. Open the Launcher for them and say in
+one line what to turn on, never set it yourself. A server started while the consent was off stays
 headless until its client reconnects to it.
 
 An app's MCP server, when a job needs one, is connected in that job's project with `flatpak run
