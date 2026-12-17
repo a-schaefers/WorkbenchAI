@@ -350,9 +350,10 @@ its control channel. Take that route first, even where the skill's own ladder pu
 CLI first. Its MCP tools then show each step in the window. Headless only when the user asks for it, or for a batch with nothing to watch (a folder of
 files converted), said in one line.
 
-Some apps let agents into the open window only with the user's consent (ArtCraft Launcher ›
-Settings › AI agents). That switch is the user's. Open the Launcher's settings for them and say
-in one line what to turn on, never set it yourself.
+Some apps let agents into the open window only with the user's consent: the app's Preferences ›
+AI Integrations (PhotoCraft's Connect AI agents), or ArtCraft Launcher › Settings › AI agents.
+Until it is on, the app's MCP server runs headless and lists no `ui_*` tools. That switch is the
+user's. Open the settings for them and say in one line what to turn on, never set it yourself.
 
 An app's MCP server, when a job needs one, is connected in that job's project with `flatpak run
 --die-with-parent`. A Flatpak started in every session stays in the user's tray all day, so user
