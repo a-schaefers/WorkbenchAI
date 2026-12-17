@@ -212,6 +212,32 @@ any ComfyUI server): through it an agent's code runs outside its lane.
 containerised servers. Fine for converters with no window; no use for a bridge to a desktop app.
 Under Docker Desktop its telemetry is on by default (off in Desktop's settings).
 
+### Which scope a server gets
+
+A server at user scope (the top-level `mcpServers` in `~/.claude.json`, or OpenCode's global config)
+starts with every session in every project, workbench's own `claude -p` runs included: each web-chat
+turn and each schedule fire. One whose command opens an app, a Flatpak, a GPU process or a download
+then runs all day on the user's computer. A Flatpak started with no window is a background app: KDE
+Plasma puts it in the system tray, GNOME 44 and later under Background Apps. Quitting it there lasts
+until the next session starts it again (FilmCraft and SoundCraft at user scope, 2026-12-16: back in
+the owner's tray after every quit, all day).
+
+- Connect a server in the project that uses it: `claude mcp add <name> -- <command>` run from that
+  project (local scope, the default), `.mcp.json` when the project's other users want it too, or the
+  project's `opencode.json` for OpenCode.
+- User scope only on the user's word, and never for a server that starts an app, a Flatpak, a GPU
+  process or a download when it starts.
+- A Flatpak server's command is `flatpak run --die-with-parent --command=<cli> <app id> mcp`, so the
+  app ends with the session that started it.
+- Work that needs no live session uses the app's CLI, which exits when the job is done
+  (creative.md).
+- When `wb studio` prints `In every session: …`, move each server it names to the project that uses
+  it: copy its entry from `mcpServers` in `~/.claude.json`, `claude mcp remove -s user <name>`, then
+  `claude mcp add-json <name> '<entry>'` from that project (OpenCode: from the global config to the
+  project's `opencode.json`). Say it in one line with its undo (`claude mcp add-json -s user <name>
+  '<entry>'`). Asked first only where Asking first asks before `settings`. With no project yet, take
+  it out of user scope and add it again when a job needs it.
+
 ### Keeping them current
 
 `wb studio` finds what is installed: apps, both drivers' connected servers, skills, commands. Pin
