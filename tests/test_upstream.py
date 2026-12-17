@@ -760,16 +760,14 @@ class ToolUpdates(Base):
         self.assertEqual(k(["npx", "-y", "github:acme/paint"])["kind"], "other")
         self.assertIn("isn't on PATH", k(["no-such-tool-here"])["why"])
 
-    def test_an_npx_server_is_offered_the_newest_release_a_week_old_and_a_younger_one_waits(self):
+    def test_an_npx_server_is_offered_the_newest_stable_release_however_new(self):
+        # the owner, 2026-12-16: no week's wait, "we already have a slider" (Keep tools up to date)
         self.serve(paint={"command": "npx", "args": ["-y", "paint-mcp@1.0.0"]})
-        self.index[toolupdates.NPM + "paint-mcp"] = npm_doc(**{"1_0_0": 60, "1_1_0": 20, "1_2_0": 2, "2_0_0-rc_1": 1})
+        self.index[toolupdates.NPM + "paint-mcp"] = npm_doc(**{"1_0_0": 60, "1_1_0": 20, "1_2_0": 0, "2_0_0-rc_1": 0})
         row = self.outdated()["paint"]
-        self.assertEqual((row["state"], row["to"]), ("update", "1.1.0"))
-        self.assertIn("paint (MCP server, npm, Claude Code): 1.0.0 → 1.1.0 (1.2.0 waits until ", row["line"])
-        self.index[toolupdates.NPM + "paint-mcp"] = npm_doc(**{"1_0_0": 60, "1_2_0": 2})
-        row = self.outdated(fresh=True)["paint"]
-        self.assertEqual(row["state"], "waiting")
-        self.assertIn("1.0.0, waiting: 1.2.0 waits until ", row["line"])
+        self.assertEqual((row["state"], row["to"]), ("update", "1.2.0"))        # released today, no rc
+        self.assertIn("paint (MCP server, npm, Claude Code): 1.0.0 → 1.2.0", row["line"])
+        self.assertNotIn("wait", row["line"])
 
     def test_the_indexes_are_asked_once_a_day_and_a_package_both_drivers_run_once(self):
         self.serve(paint={"command": "npx", "args": ["-y", "paint-mcp@1.0.0"]})
@@ -929,7 +927,7 @@ printf 'org.z.other\tOther\t2.0\n'
         self.outdated()
         self.assertEqual(len(self.asked), 2)                           # asked again next time
 
-    def test_a_server_run_from_a_checkout_is_fetched_without_hooks_and_offered_commits_a_week_old(self):
+    def test_a_server_run_from_a_checkout_is_fetched_without_hooks_and_offered_its_newest_commit(self):
         tmp = Path(self.tmp.name)
         remote, work, server = tmp / "remote.git", tmp / "work", tmp / "server"
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
@@ -942,7 +940,7 @@ printf 'org.z.other\tOther\t2.0\n'
         for n, days in ((2, 20), (3, 2)):
             (work / "index.js").write_text(f"{n}\n")
             self.g(work, "commit", "-qam", f"change {n}", days=days)
-        aged = self.g(work, "rev-parse", "HEAD~1")
+        tip = self.g(work, "rev-parse", "HEAD")
         self.g(work, "push", "-q", "origin", "HEAD:main")
         ran = tmp / "hook-ran"
         hook = server / ".git" / "hooks" / "reference-transaction"
@@ -951,8 +949,8 @@ printf 'org.z.other\tOther\t2.0\n'
         self.serve(sprites={"command": "node", "args": [str(server / "index.js")]})
         row = self.outdated()["sprites"]
         self.assertFalse(ran.exists())                                 # no hook of theirs ran
-        self.assertEqual((row["kind"], row["state"], row["to"]), ("git", "update", aged[:7]))
-        self.assertIn("→ " + aged[:7] + " (1 commit; 1 newer wait until ", row["line"])
+        self.assertEqual((row["kind"], row["state"], row["to"]), ("git", "update", tip[:7]))  # 2 days old
+        self.assertIn("→ " + tip[:7] + " (2 commits)", row["line"])
         self.assertEqual((server / "index.js").read_text(), "1\n")     # their files and branch as they were
 
     def test_a_skill_linked_into_a_clone_is_the_clones_and_a_skills_folder_in_dotfiles_is_a_copy(self):
@@ -1423,18 +1421,18 @@ printf 'org.z.other\tOther\t2.0\n'
             {"tag_name": "v1.0.2", "published_at": day(60), "assets": asset("1.0.2")}]
         rows = self.outdated()
         row = rows["Pixelorama"]
-        self.assertEqual((row["kind"], row["state"], row["to"]), ("appimage", "update", "1.0.3"))
-        self.assertIn("1.0.2 → 1.0.3 (1.0.4 waits until ", row["line"])
-        self.assertIn(f"curl -fsSL --proto =https -o {img}.new https://github.com/acme/pixel/releases/download/v1.0.3/"
-                      f"pixel-1.0.3-x86_64.AppImage && chmod +x {img}.new && mv -f {img} {img}.previous && "
+        self.assertEqual((row["kind"], row["state"], row["to"]), ("appimage", "update", "1.0.4"))
+        self.assertIn("1.0.2 → 1.0.4", row["line"])
+        self.assertIn(f"curl -fsSL --proto =https -o {img}.new https://github.com/acme/pixel/releases/download/v1.0.4/"
+                      f"pixel-1.0.4-x86_64.AppImage && chmod +x {img}.new && mv -f {img} {img}.previous && "
                       f"mv {img}.new {img}; undo: mv -f {img}.previous {img}", row["line"])
         self.assertIn("an AppImage with no update information", rows["Sketch"]["line"])
         # the file keeps its name: the driver's record says which version it is now
         os.utime(img, (time.time() - 60, time.time() - 60))
         with mock.patch.dict(os.environ, {"CLAUDECODE": "1"}):
-            run_wb("upstream", "record", "Pixelorama", "--from", "1.0.2", "--to", "1.0.3", "--how", row["undo"])
+            run_wb("upstream", "record", "Pixelorama", "--from", "1.0.2", "--to", "1.0.4", "--how", row["undo"])
         row = self.outdated()["Pixelorama"]
-        self.assertEqual((row["installed"], row["state"]), ("1.0.3", "waiting"))
+        self.assertEqual((row["installed"], row["state"]), ("1.0.4", "ok"))
 
     # --- the review of 2026-12-03 on apps that aren't Flatpaks
 

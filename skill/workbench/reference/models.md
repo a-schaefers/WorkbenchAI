@@ -150,6 +150,5 @@ first (`delete`); keep each engine's `notes` (its licence) true in audio.json or
 
 **The tools you use** are in the check too, whether or not the user did media work this week:
 `wb upstream outdated`, then each update as `reference/patching.md`'s *Keeping them up to date*
-says (by the user's choice, automatic by default; held, not asked, on a red flag or under 7 days
-old; checked with `wb upstream health` and put back when it fails; one line to the user).
+says (by the user's choice, automatic by default; held, not asked, on a red flag; checked with `wb upstream health` and put back when it fails; one line to the user).
 Finish with `wb scout --done --notes "…"`. Nothing worth changing: one line, and done.

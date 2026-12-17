@@ -12,9 +12,10 @@ the user's own command, never the driver's (no sudo).
   without hooks or a prompt; npm's registry, PyPI's JSON, crates.io, `flatpak remote-ls
   --updates`, GitHub for a derived skill's or seed's path), 20 s for all of it, and keeps the
   answers a day in $WB_HOME/tool-updates.json. What is installed is read fresh each run, so an
-  update the driver made shows at once without asking the index again. A release younger than
-  AGE_DAYS waits (most malicious releases are pulled within days): the newest one older than that
-  is the one offered.
+  update the driver made shows at once without asking the index again. The newest stable release,
+  or the upstream branch's newest commit, is the one offered, however new (the owner, 2026-12-16,
+  on a week's wait: "dont do that. we already have a slider that is semi automatic for users who
+  want to be semi": Keep tools up to date).
 - The driver applies them (the skill's reference/patching.md, *Other repos*): wb runs no
   installer and edits no driver's config. It records each change with `wb upstream record`, into
   the ledger $WB_HOME/tool-updates.jsonl with the command that undoes it; `wb upstream revert <id>`
@@ -74,7 +75,6 @@ LEDGER = "tool-updates.jsonl"
 CACHE_SECS = 24 * 3600   # an index's answer is good for a day
 BUDGET = 20.0            # seconds for every index of one `wb upstream outdated`
 CALL_SECS = 8.0          # one request's own limit, inside the budget
-AGE_DAYS = 7             # a release younger than this waits
 HEALTH_SECS = 10.0
 RELEASES_KEPT = 30       # an index's newest releases kept in the cache
 READ_MAX = 8_000_000     # bytes of one index answer (npm's whole document holds every release's date)
@@ -1427,19 +1427,13 @@ def _day(ts: float) -> str:
 
 
 def _pick(installed: str | None, releases: list[list], now: float) -> dict:
-    """The release to take: the newest stable one AGE_DAYS old, past ``installed``."""
+    """The release to take: the newest stable one, past ``installed``."""
     if not releases:
         return {"state": "skip", "why": "the index lists no stable release"}
     newest = releases[0]
     if installed and vkey(newest[0]) <= vkey(installed):
         return {"state": "ok"}
-    cutoff = now - AGE_DAYS * 86400
-    target = next((r for r in releases if (r[1] is None or r[1] <= cutoff)
-                   and (not installed or vkey(r[0]) > vkey(installed))), None)
-    young = f"{newest[0]} waits until {_day(newest[1] + AGE_DAYS * 86400)}" if newest[1] else ""
-    if target is None:
-        return {"state": "waiting", "to": newest[0], "says": young}
-    return {"state": "update", "to": target[0], "says": young if target is not newest else ""}
+    return {"state": "update", "to": newest[0], "says": ""}
 
 
 def _git_line(it: dict, now: float) -> dict:
@@ -1463,17 +1457,7 @@ def _git_line(it: dict, now: float) -> dict:
     mine = f" (local: {held} held, {landed} landed)" if held else ""
     if not behind:
         return {"state": "ok", "installed": head[:7], "tail": mine}
-    cutoff = datetime.fromtimestamp(now - AGE_DAYS * 86400, timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
-    target = patches._out(d, "rev-list", "-1", f"--before={cutoff}", up, check=False)
-    take = int(patches._out(d, "rev-list", "--count", f"{head}..{target}", check=False) or 0) if target else 0
-    tip_at = patches._out(d, "log", "-1", "--format=%ct", up, check=False)
-    wait_until = _day(int(tip_at) + AGE_DAYS * 86400) if tip_at.isdigit() else "?"
-    if not take:
-        return {"state": "waiting", "installed": head[:7], "to": up[:7], "tail": mine,
-                "says": f"{_many(behind, 'commit')}, newest waits until {wait_until}"}
-    more = behind - take
-    return {"state": "update", "installed": head[:7], "to": target[:7], "tail": mine,
-            "says": f"{_many(take, 'commit')}" + (f"; {more} newer wait until {wait_until}" if more else "")}
+    return {"state": "update", "installed": head[:7], "to": up[:7], "tail": mine, "says": _many(behind, "commit")}
 
 
 def _derived_line(it: dict) -> dict:
@@ -1508,7 +1492,7 @@ def _seed_line(it: dict, ans: dict) -> dict:
 
 def judge(it: dict, ans: dict | None, why: str | None, now: float) -> dict:
     """An item's state: ok, update, user (the user's or the app's own to take: a system package,
-    a snap, a Sparkle app), waiting, read (an upstream changed: the driver re-applies by hand), skip
+    a snap, a Sparkle app), read (an upstream changed: the driver re-applies by hand), skip
     (not checked) or none (nothing to check), with what its line says."""
     k = it["kind"]
     if k == "copy":
@@ -1564,8 +1548,6 @@ def line(it: dict, st: dict) -> str:
     # "unpinned" is a floating npm, pypi or crates spec; a package whose version couldn't be read is "?"
     frm = installed or ("unpinned" if it["kind"] in ("npm", "pypi", "crates") else "?")
     tail = st.get("tail", "")
-    if s == "waiting":
-        return f"{head}: {frm}{tail}, waiting: {st.get('says') or st.get('to')}"
     if s == "user":
         return f"{head}: {frm} → {st.get('to')}, {st['says']}"
     says = f" ({st['says']})" if st.get("says") else ""
@@ -1590,7 +1572,7 @@ def _held(it: dict, st: dict, held: dict) -> dict:
     is the one held: a newer one is read afresh."""
     h = held.get(it["name"])
     to = str(st.get("to") or "")
-    if st["state"] in ("update", "waiting") and isinstance(h, dict) and h.get("version") and to \
+    if st["state"] == "update" and isinstance(h, dict) and h.get("version") and to \
             and _same_release(it["kind"], to, str(h["version"])):
         return {"state": "held", "why": h.get("why") or "held", "to": to}
     return st
@@ -1714,7 +1696,7 @@ def outdated(cwd: Path | None = None, fresh: bool = False) -> dict:
             commands += [it["name"], *(it.get("also") or [])]
         rows.append({**{k: v for k, v in it.items() if not k.startswith("_")}, **st, "line": line(it, st)})
     counts = {s: sum(1 for r in rows if r["state"] == s)
-              for s in ("update", "user", "waiting", "held", "read", "skip", "ok")}
+              for s in ("update", "user", "held", "read", "skip", "ok")}
 
     def keep(doc):
         doc["checks"].update(answers)
@@ -1774,10 +1756,10 @@ def report(doc: dict) -> list[str]:
     from . import studio
     c = doc["counts"]
     parts = [_many(c["update"], "update")] + [f"{c[k]} {said}" for k, said in (
-        ("user", "for the user"), ("read", "upstream changed (to read)"), ("waiting", "waiting"), ("held", "held"),
+        ("user", "for the user"), ("read", "upstream changed (to read)"), ("held", "held"),
         ("skip", "not checked")) if c.get(k)]
     out = [f"Tools (keep up to date: {studio.UPDATES_WORDS[doc['mode']]}): {', '.join(parts)}"]
-    order = {"update": 0, "user": 1, "read": 2, "held": 3, "waiting": 4, "skip": 5}
+    order = {"update": 0, "user": 1, "read": 2, "held": 3, "skip": 5}
     # the apps and commands not checked for one reason share a line (15 apps a Mac user installed
     # by hand made 15 lines a day: the review of 2026-12-03); one alone keeps its own, path and all
     alike: dict[str, list[dict]] = {}

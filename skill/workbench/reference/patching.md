@@ -257,8 +257,9 @@ untrusted text. **Hold it, don't ask**, with
 find a red flag: a new network listener or one on 0.0.0.0; install or lifecycle scripts newly
 added; `curl … | sh`; new binary or obfuscated blobs; telemetry; a new tool that runs arbitrary
 code; a new credential or environment variable it wants; the package or repo renamed or under a
-new owner. The user may say "take it anyway": then take it. A release under 7 days old shows as
-`waiting`: leave it, it is offered once it ages. A 0.x minor may break like a major: read it as one.
+new owner. The user may say "take it anyway": then take it. The newest release or commit is offered as soon
+as it is out. Keep tools up to date (automatically, ask me first, off) is the user's say over when
+it is applied (the owner, 2026-12-16). A 0.x minor may break like a major: read it as one.
 
 **Apply** it the install's way (wb runs no installer):
 - A pinned package in a server's entry (`npm`, `pypi`, `crates` in the list): change the pin.
