@@ -313,6 +313,30 @@ test('the jobs: the update check after a turn, the model check after a quiet min
   expect(note.map(o => [o.sessionID, o.text, o.delivery, o.resume])).toEqual([['ses_drv', SCOUT_NOTE('the weekly model check is due: ask your driver to run it (wb scout lists what to check)'), 'steer', false]])
 })
 
+test('the tools\' daily check: the first tick of a day asks wb once, its note a line the next turn reads', async () => {
+  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks
+  const note = 'The daily check of the tools you use found 3 updates. After the work in hand, run `wb upstream outdated`.'
+  let due = true
+  const w = world({ on: args => args.join(' ') === 'upstream outdated --if-due'
+    ? (due ? { code: 0, out: note } : { code: 1, out: 'not due' }) : undefined })
+  await w.lane.scan()
+  expect(w.calls.includes('upstream outdated --if-due')).toBe(false) // nobody has used a session here yet
+  await w.lane.ended('ses_drv')
+  await new Promise(r => setTimeout(() => r(undefined), 5))
+  await w.lane.scan()
+  expect(w.calls.filter(c => c === 'upstream outdated --if-due').length).toBe(1)
+  const said = w.offered.filter(o => o.text.startsWith('[workbench] The daily check'))
+  expect(said.map(o => [o.sessionID, o.text, o.delivery, o.resume])).toEqual([['ses_drv', `[workbench] ${note}`, 'steer', false]])
+  expect(w.toasts.map(t => t.key)).toEqual([])
+  await w.lane.scan()
+  expect(w.calls.filter(c => c === 'upstream outdated --if-due').length).toBe(1) // once a day in this load
+  due = false
+  w.tick(24 * 3600_000)
+  await w.lane.scan()
+  expect(w.calls.filter(c => c === 'upstream outdated --if-due').length).toBe(2) // the next day: wb asked again
+  expect(w.offered.filter(o => o.text.startsWith('[workbench] The daily check')).length).toBe(1) // not due: nothing
+})
+
 test('an active Workbench-mode session with no delegated tasks still runs scout --if-due after QUIET_MS', async () => {
   // Non-Workbench session with no delegated tasks: never offers
   const plain = world()

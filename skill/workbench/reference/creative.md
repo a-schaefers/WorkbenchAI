@@ -83,7 +83,7 @@ By the shape of the work, not the tool:
 | **Many edits** in a git repo: steps or files in a loop, each checked (forty clips to 9:16, a slideshow, a batch of sprites) | an agent | `wb start`, the role by size as for code; it may run `ffmpeg`, `ffprobe` and `magick`. Hand it a library skill that fits; review its probes and a contact sheet as you review a diff |
 | **Many edits outside git** (a folder of photos or recordings) | you | run the loop yourself; never `git init` a media folder unasked |
 | **An app with a connection** (an MCP server) | you | drive it; if its connection needs the app open, ask the user to open it (or do it another way, a script render). Connect it in the project that uses it, at user scope only on the user's word and behind `wb mcp on-demand <name>` (`reference/landscape.md`, *Which scope a server gets*) |
-| **ArtCraft apps, Aseprite** | you | not in the agents' lane: a Flatpak can't write its runtime files there, and Aseprite loads the user's extensions (paid ones too). Use the app's CLI |
+| **ArtCraft apps, Aseprite** | you | not in the agents' lane. A Flatpak can't write its runtime files there, and Aseprite loads the user's extensions (paid ones too). Create in the app's open window (*Skills for the ArtCraft apps*), its CLI for batches |
 | **Many checked edits through a connection** | an agent, only when commands.json `mcp` gives it that server | wb hands an agent only a server holding no credential, and you name none whose tools run code in an app (nearly every live bridge: `reference/landscape.md`); otherwise you |
 | **Judging** motion, timing, sound, taste | the user | you pick from a shortlist, say why and go on; they may swap it (stopping for their pick only where Asking first asks before `media-picks`) |
 
@@ -306,20 +306,58 @@ Adobe- or Office-style job: pictures, video, photos, motion graphics, 2D animati
 music, 3D textures and materials, vector art, page layout, UI design, PDFs, documents, slide
 decks, spreadsheets, CAD and file inspection. Alpha: check every result.
 
-- **github.com/midasmatterhorn/artcraft-skills**: upstream skills covering what each app can do,
-  audited and cited against pinned releases across Linux, macOS and Windows (45–60 KB each). Too big
-  for the agents' skill library (`reference/skills.md`: 8,000 bytes at most); for your own use when
-  driving the apps' CLIs directly.
+github.com/midasmatterhorn/artcraft-skills has one skill per app (40 to 60 KB each) and an
+`artcraft` router that picks the app for a job. They are too big for the agents' skill library
+(`reference/skills.md`: 8,000 bytes at most), so you load them yourself to drive the apps.
 
-**Installed when a job needs them:** install the needed app skill from
-`github.com/midasmatterhorn/artcraft-skills` (via its `install.sh` or by linking from a clone) and,
-if the app isn't installed yet, install it the way ArtCraft ships it on this platform (for Linux,
+### Set up with the apps
+
+The skills come with the apps (the owner, 2026-12-16: "the project is supposed to set this up for
+the user automatically"). Link an app's skill when you install the app, or when `wb studio` or
+`wb upstream outdated` lists an installed app whose skill isn't linked. Say so in one line
+("Linked ArtCraft's skills for the 12 apps here"), asked first only where Asking first asks before
+`installs`. The steps:
+
+1. Use the user's own clone if they have one, else
+   `git clone https://github.com/midasmatterhorn/artcraft-skills ~/.local/share/artcraft-skills`.
+2. Link the `artcraft` router and the skill of each app installed here (the last part of a
+   Flatpak id, `photocraft` in `ai.storyteller.photocraft`, is its skill's name) into
+   `~/.claude/skills/`, which Claude Code and OpenCode both read. OpenCode's own folder gets them
+   only when the user set `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS`, and Antigravity's when it is
+   installed (the clone's `install.sh --antigravity` names that folder). Use
+   `ln -s <clone>/<skill> <folder>/<skill>`, never a copy, which goes stale at the next pull. A
+   folder of that name already there that isn't a link to the clone is the user's. Leave it and
+   say so.
+3. `wb upstream track <clone>`, so the daily check covers it.
+
+The daily check then lists the clone beside the apps' Flatpaks, and you update both as
+`reference/patching.md` says (*Keeping them up to date*). A commit is offered once it is 7 days
+old, the rule for tracked checkouts. After a pull, link a skill
+upstream added for an app installed here, and remove the link of one it dropped.
+
+If the app isn't installed yet, install it the way ArtCraft ships it on this platform (for Linux,
 ArtCraft's signed Flatpak remote for the user alone, no sudo). Say so in one line as it starts
-("installing <app>, about N MB"); asked first only where Asking first asks before `installs`, and a
-`declined:` note of theirs means not again. An app's MCP server, when a job needs one, is connected
-in that job's project with `flatpak run --die-with-parent`. A Flatpak started in every session stays
-in the user's tray all day, so user scope is only on the user's word, behind `wb mcp on-demand <name>`
-(`reference/landscape.md`, *Which scope a server gets*).
+("installing <app>, about N MB"), asked first only where Asking first asks before `installs`. A
+`declined:` note of theirs means not again.
+
+### The app open in front of the user
+
+When you create with the user, open the app's window in front of them on the file and work in it
+(the owner, 2026-12-16: "open the tool right in front of the user instead of using the purely
+headless mcp (unless thats what the user asks) that way the user can watch you work and interact
+in the process"). Each app's skill names its live route: its MCP server on the open window, or
+its control channel. Take that route first, even where the skill's own ladder puts the headless
+CLI first. Its MCP tools then show each step in the window. Headless only when the user asks for it, or for a batch with nothing to watch (a folder of
+files converted), said in one line.
+
+Some apps let agents into the open window only with the user's consent (ArtCraft Launcher ›
+Settings › AI agents). That switch is the user's. Open the Launcher's settings for them and say
+in one line what to turn on, never set it yourself.
+
+An app's MCP server, when a job needs one, is connected in that job's project with `flatpak run
+--die-with-parent`. A Flatpak started in every session stays in the user's tray all day, so user
+scope is only on the user's word, behind `wb mcp on-demand <name>` (`reference/landscape.md`,
+*Which scope a server gets*). On demand, the app starts at a session's first use of its tools.
 
 **A bug in a skill, CLI tool or MCP server you use:** one offer, once ever, of the local fix and the
 pull request, and follow any derived skill's upstream by itself (`wb upstream drift`): SKILL.md,

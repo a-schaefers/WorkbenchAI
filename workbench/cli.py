@@ -14430,7 +14430,12 @@ def _tool_updates(a):
     (toolupdates.py; the owner, 2026-12-02)."""
     from . import toolupdates as tu
     try:
-        if a.action == "outdated":
+        if a.action == "outdated" and a.if_due:  # the hosts' daily note (toolupdates.due_note)
+            if not (note := tu.due_note()):
+                print("not due")
+                sys.exit(1)
+            print(note)
+        elif a.action == "outdated":
             doc = tu.outdated(fresh=a.fresh)
             print(json.dumps(doc, ensure_ascii=False) if a.json else "\n".join(tu.report(doc)))
         elif a.action == "record":
@@ -15265,6 +15270,7 @@ ANSWERS = {
     "wait": lambda a: (2,),   # timed out, nothing open, the batch done
     "ack": lambda a: (3,),    # already acknowledged
     "chat": lambda a: (1,) if a.action in ("listener", "claim") else (),  # standing by; another session's
+    "upstream": lambda a: (1,) if a.action == "outdated" and getattr(a, "if_due", False) else (),  # not due
 }
 # The commands that run for as long as something watches (or become another program, attach): a
 # VERBOSE line when they start too, since their end may never be written (killed at the host's
@@ -16938,6 +16944,8 @@ def parser() -> argparse.ArgumentParser:
                    "asks them at once instead of at tomorrow's first turn")
     s.add_argument("--json", action="store_true", help="ask, outdated: as JSON")
     s.add_argument("--fresh", action="store_true", help="outdated: ask every index again, past the day's cache")
+    s.add_argument("--if-due", action="store_true", help="outdated: the hosts' daily note, from the cache alone: "
+                   "what is due and what to do, once a day (exit 1, `not due`, otherwise)")
     s.add_argument("--from", dest="from_", metavar="VERSION", help="record: the version or commit before; pin: the "
                    "word of the OpenCode server's command now")
     s.add_argument("--to", metavar="VERSION", help="record: the version or commit now; pin: the word it becomes")

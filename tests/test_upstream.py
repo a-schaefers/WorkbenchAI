@@ -1108,6 +1108,48 @@ class ToolUpdates(Base):
         self.assertIsNone(toolupdates.studio_line())                   # nothing due: nothing said
         self.assertEqual(self.asked, [])                               # never the network
 
+    def test_the_hosts_daily_note_says_what_is_due_and_what_to_do_once_a_day_for_every_session(self):
+        # 2026-12-16: only wb studio and the weekly check raised it, and in weeks no update was applied
+        def cache(**kw):
+            doc = toolupdates.read_cache()
+            doc.update(due_day="2000-01-01", said_day="2000-01-01", **kw)
+            toolupdates.cache_path().write_text(json.dumps(doc))
+        today = datetime.now().date().isoformat()
+        note = toolupdates.due_note()
+        self.assertTrue(note.startswith("The daily check of the tools you use hasn't run today. "), note)
+        self.assertIn("run `wb upstream outdated`", note)
+        self.assertIn("ask nothing", note)                             # automatically, the default
+        self.assertIsNone(toolupdates.due_note())                      # once a day, whichever session asks
+        self.assertIsNone(toolupdates.studio_line())                   # and wb studio doesn't say it again
+        cache(at=store.now(), counts={"update": 2, "read": 1, "ok": 4})
+        self.assertIn("found 3 updates.", toolupdates.due_note())
+        cache(at=store.now(), counts={"ok": 4})
+        self.assertIsNone(toolupdates.due_note())                      # checked today, nothing due
+        self.assertEqual(toolupdates.read_cache()["due_day"], today)   # marked all the same: no ask all day
+        self.assertEqual(toolupdates.read_cache()["said_day"], "2000-01-01")
+        cache(at=store.now() - 2 * 86400, counts={"update": 0, "ok": 0})
+        self.assertIsNone(toolupdates.due_note())                      # nothing here to keep: quiet a week
+        cache(at=store.now() - 8 * 86400, counts={"update": 0, "ok": 0})
+        self.assertIn("hasn't run today", toolupdates.due_note())
+        cache(at=store.now() - 2 * 86400, counts={"ok": 4})
+        self.assertIn("hasn't run today", toolupdates.due_note())      # tools here: daily
+        run_wb("studio", "updates", "ask")
+        cache()
+        self.assertIn("ask them one question for the batch", toolupdates.due_note())
+        run_wb("studio", "updates", "off")
+        cache()
+        self.assertIsNone(toolupdates.due_note())
+        self.assertEqual(toolupdates.read_cache()["due_day"], "2000-01-01")  # off: nothing asked or marked
+        with self.assertRaises(SystemExit) as e:
+            self.assertEqual(run_wb("upstream", "outdated", "--if-due"), "not due\n")
+        self.assertEqual(e.exception.code, 1)
+        run_wb("studio", "updates", "auto")
+        self.assertIn("hasn't run today", run_wb("upstream", "outdated", "--if-due"))
+        with mock.patch.dict(os.environ, {"WB_TASK": "x", "WB_ACTOR": "agent"}):
+            with self.assertRaises(toolupdates.ToolError):
+                toolupdates.due_note()                                 # never an agent's shell
+        self.assertEqual(self.asked, [])                               # never the network
+
     def test_keep_tools_up_to_date_is_a_settings_row_written_through_wb_studio_and_logged(self):
         row = next(r for r in settings.rows(fresh=True) if r["key"] == "tool-updates")
         self.assertEqual((row["label"], row["value"], [c["value"] for c in row["choices"]]),

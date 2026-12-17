@@ -512,6 +512,20 @@ function consumePendingUpdate(deps: ModeDeps, home: string, now: number): string
   return pending
 }
 
+// The tools' daily note the Stop hook's idle jobs kept (notices.ts runIdleJobsIfDue): said once, at the
+// next turn. wb already counted it said for the day (toolupdates.due_note)
+function consumePendingTools(deps: ModeDeps, home: string): string | null {
+  const jobsPath = join(home, 'agy-jobs.json')
+  const jobs = json(deps.read(jobsPath))
+  const pending = typeof jobs.pendingTools === 'string' ? jobs.pendingTools.trim() : ''
+  if (!pending) return null
+  const { pendingTools: _drop, ...rest } = jobs
+  try {
+    deps.writeAtomic(jobsPath, JSON.stringify(rest) + '\n')
+  } catch { return null } // said again at the next turn rather than twice
+  return pending
+}
+
 // The roles' summary, from `wb route` only when `routes.json` changed on disk (or a fresh start
 // or /compact asks): a spawn every turn was ~1s of wb per message (#2003). `raw` is what was read
 // then, kept so the next turn can tell an unchanged file without running wb. A transient failure
@@ -693,8 +707,12 @@ export async function handleHook(
       isSubagent: subagent,
       run: deps.run,
     })
-    return kwOut.notes.length > 0
-      ? { injectSteps: kwOut.notes.map((text) => ({ systemMessage: { systemMessage: text } })) }
+    const notes = [...kwOut.notes]
+    // the tools' daily note, in a conversation outside Workbench mode too (consumePendingTools)
+    const pendingTools = newTurn && !subagent && !synthetic && !cmdOut.handled ? consumePendingTools(deps, home) : null
+    if (pendingTools) notes.push(`[workbench] ${pendingTools}`)
+    return notes.length > 0
+      ? { injectSteps: notes.map((text) => ({ systemMessage: { systemMessage: text } })) }
       : {}
   }
 
@@ -830,6 +848,12 @@ export async function handleHook(
   if ((wasInMode || activatedNow) && newTurn && !subagent && !synthetic && !cmdOut.handled && !deepCmdOut.handled) {
     const pendingUpdate = consumePendingUpdate(deps, home, now)
     if (pendingUpdate) blocks.push(`[workbench] ${pendingUpdate}`)
+  }
+  // in any conversation, as the Claude Code mod's block: the Stop hook's idle jobs run in every one, so a
+  // note kept for Workbench mode alone was lost to a user who drives with another host that day
+  if (newTurn && !subagent && !synthetic && !cmdOut.handled && !deepCmdOut.handled) {
+    const pendingTools = consumePendingTools(deps, home)
+    if (pendingTools) blocks.push(`[workbench] ${pendingTools}`)
   }
 
   if (activatedNow) {

@@ -799,6 +799,7 @@ test('#1992 Behaviour 8: runIdleJobsIfDue queues pendingUpdate in agy-jobs.json 
       ['deepmode', '--moved'],
       ['update', '--check', '--if-due'],
       ['optimize', 'start', '--if-due'],
+      ['upstream', 'outdated', '--if-due'], // the tools' daily check
     ])
     expect(existsSync(join(home, 'update-told.json'))).toBe(false)
     const jobs = JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8')) as { pendingUpdate?: string }
@@ -813,6 +814,40 @@ test('#1992 Behaviour 8: runIdleJobsIfDue queues pendingUpdate in agy-jobs.json 
       run: async (args) => { jobCalls2.push([...args]); return { code: 0, out: '', err: '' } },
     })
     expect(jobCalls2).toEqual([])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the tools\' daily check: the first idle of a day asks wb, keeps its note for the next turn, and drops it when not due', async () => {
+  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks
+  const home = makeScratch('notices-tools')
+  try {
+    const repo = join(home, 'repo')
+    mkdirSync(repo, { recursive: true })
+    const note = 'The daily check of the tools you use found 3 updates. After the work in hand, run `wb upstream outdated`.'
+    const nowMs = new Date(2027, 0, 15, 12, 0).getTime()
+    let due = true
+    const calls: string[][] = []
+    const deps = makeNoticesDeps(home, {
+      now: () => nowMs,
+      runJobs: true,
+      run: async (args) => {
+        calls.push([...args])
+        if (args[0] !== 'upstream') return { code: 0, out: '', err: '' }
+        return due ? { code: 0, out: note, err: '' } : { code: 1, out: 'not due', err: '' }
+      },
+    })
+    const jobs = () => JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8')) as { pendingTools?: string }
+    await runIdleJobsIfDue(home, 'conv-1', repo, deps)
+    expect(calls.filter(c => c[0] === 'upstream')).toEqual([['upstream', 'outdated', '--if-due']])
+    expect(jobs().pendingTools).toBe(note)
+    await runIdleJobsIfDue(home, 'conv-1', repo, { ...deps, now: () => nowMs + 30 * 60_000 })
+    expect(calls.filter(c => c[0] === 'upstream')).toHaveLength(1)          // once a day
+    due = false
+    await runIdleJobsIfDue(home, 'conv-1', repo, { ...deps, now: () => nowMs + 24 * 3600_000 })
+    expect(calls.filter(c => c[0] === 'upstream')).toHaveLength(2)          // the next day: asked again
+    expect(jobs().pendingTools).toBeUndefined()                             // not due: yesterday's note goes
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -949,7 +984,7 @@ test('#1992 Behaviour 7: runIdleJobsIfDue holds off optimize when a recent (<12h
       },
     }))
     // update ran, optimize was held off by our recent unparked waiting task
-    expect(calls1).toEqual([['update', '--check', '--if-due']])
+    expect(calls1.filter(c => c[0] !== 'upstream')).toEqual([['update', '--check', '--if-due']])
 
     // Once parked (or closed/aged > 12h/other session's), optimize is NOT throttled out by update's run
     writeFileSync(join(tWait, 'status.json'), JSON.stringify({
@@ -962,7 +997,7 @@ test('#1992 Behaviour 7: runIdleJobsIfDue holds off optimize when a recent (<12h
       runJobs: true,
       run: async (args) => { calls2.push([...args]); return { code: 0, out: '', err: '' } },
     }))
-    expect(calls2).toEqual([['optimize', 'start', '--if-due']])
+    expect(calls2.filter(c => c[0] !== 'upstream')).toEqual([['optimize', 'start', '--if-due']])
 
     // Another session's recent waiting task does not hold off optimize
     writeFileSync(join(tWait, 'task.json'), JSON.stringify({
@@ -979,7 +1014,7 @@ test('#1992 Behaviour 7: runIdleJobsIfDue holds off optimize when a recent (<12h
       isPidAlive: () => true,
       run: async (args) => { calls3.push([...args]); return { code: 0, out: '', err: '' } },
     }))
-    expect(calls3).toEqual([['update', '--check', '--if-due'], ['optimize', 'start', '--if-due']])
+    expect(calls3.filter(c => c[0] !== 'upstream')).toEqual([['update', '--check', '--if-due'], ['optimize', 'start', '--if-due']])
 
     // >12h old unparked waiting task of this session no longer holds off optimize
     writeFileSync(join(tWait, 'task.json'), JSON.stringify({
@@ -995,7 +1030,7 @@ test('#1992 Behaviour 7: runIdleJobsIfDue holds off optimize when a recent (<12h
       runJobs: true,
       run: async (args) => { calls4.push([...args]); return { code: 0, out: '', err: '' } },
     }))
-    expect(calls4).toEqual([['update', '--check', '--if-due'], ['optimize', 'start', '--if-due']])
+    expect(calls4.filter(c => c[0] !== 'upstream')).toEqual([['update', '--check', '--if-due'], ['optimize', 'start', '--if-due']])
 
     // bench: true recent unparked waiting task of this session does NOT hold off optimize
     writeFileSync(join(tWait, 'task.json'), JSON.stringify({
@@ -1011,7 +1046,7 @@ test('#1992 Behaviour 7: runIdleJobsIfDue holds off optimize when a recent (<12h
       runJobs: true,
       run: async (args) => { calls5.push([...args]); return { code: 0, out: '', err: '' } },
     }))
-    expect(calls5).toEqual([['update', '--check', '--if-due'], ['optimize', 'start', '--if-due']])
+    expect(calls5.filter(c => c[0] !== 'upstream')).toEqual([['update', '--check', '--if-due'], ['optimize', 'start', '--if-due']])
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
