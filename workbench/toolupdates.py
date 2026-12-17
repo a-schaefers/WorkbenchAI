@@ -1848,6 +1848,17 @@ DUE_TEXT = {
 }
 
 
+def _keeps_any() -> bool:
+    """Whether anything here has an index to check (`_check_key`), from what is on disk alone: a
+    skill copied with no upstream, or a hosted server, has nothing to update. A look that fails
+    says yes, so the check runs and says why."""
+    try:
+        return any(_check_key(it) is not None for it in inventory())
+    except Exception as e:  # noqa: BLE001: the note is said rather than lost
+        console.detail("tools", "the daily note's look failed: it is said", err=console.err(e))
+        return True
+
+
 def due_note() -> str | None:
     """`wb upstream outdated --if-due`: the note a host puts in the driver's next prompt, the first
     time it asks on a day (the mod's `workbench-tools-due` block, the OpenCode and Antigravity
@@ -1856,7 +1867,8 @@ def due_note() -> str | None:
     for weeks with no update ever applied (the owner: "a full maintainence by you for the user,
     chiming in to update"). Once a day for every session (due_day, marked whatever it says). None
     with keeping up to date off, or when the last check, under IDLE_SECS old, found nothing here to
-    keep. A note said marks said_day too, so `wb studio` doesn't say it again that day."""
+    keep, or when nothing here has an index to check (`_keeps_any`). A note said
+    marks said_day too, so `wb studio` doesn't say it again that day."""
     from . import studio
     _guard()
     mode = studio.updates_mode()
@@ -1874,6 +1886,8 @@ def due_note() -> str | None:
         head = f"The daily check of the tools you use found {_many(n, 'update')}." if n else None
     elif checked and now - at < IDLE_SECS and not sum(int(v or 0) for v in counts.values()):
         head = None  # nothing here to keep up to date
+    elif not _keeps_any():
+        head = None  # a fresh install with no tools: no check to send the driver to (CI's #2080 run)
     else:
         head = "The daily check of the tools you use hasn't run today."
 

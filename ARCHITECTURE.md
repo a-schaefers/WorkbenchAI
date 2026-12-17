@@ -20089,7 +20089,8 @@ weeks without an update (the owner: "a full maintainence by you for the user, ch
   automatic, the driver runs `wb upstream outdated` after the work in hand, updates and says so in one line. With ask me
   first, it asks one question for the batch. Then `due_day` holds the day, so every later ask that day prints `not due`
   (exit 1). A note said marks `said_day` too, so `wb studio` doesn't repeat it. Keeping tools up to date off says
-  nothing and marks nothing. A check under `IDLE_SECS` (a week) old that found nothing here to keep says nothing, so a
+  nothing and marks nothing. A check under `IDLE_SECS` (a week) old that found nothing here to keep says nothing, and
+  so does a first day with nothing in `inventory` that has an index to check (`_keeps_any`: a fresh install), so a
   user with no tools isn't sent to an empty check daily. The Claude Code mod asks it at the first `prompt.context` of a
   day (`mem.toolsDay`, `TOOLS_DUE_MS` 10 s) and adds the `workbench-tools-due` block, in any session. OpenCode's
   `Jobs.tick` asks it once a day when a session here has been typed in or ended a turn, and sends the note as a steer

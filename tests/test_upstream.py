@@ -1140,6 +1140,12 @@ esac
             doc.update(due_day="2000-01-01", said_day="2000-01-01", **kw)
             toolupdates.cache_path().write_text(json.dumps(doc))
         today = datetime.now().date().isoformat()
+        self.assertIsNone(toolupdates.due_note())                      # nothing here to keep: no note
+        self.assertEqual(toolupdates.read_cache()["due_day"], today)   # and wb isn't asked again today
+        cache()
+        keeps = mock.patch.object(toolupdates, "_keeps_any", return_value=True)  # a tool to keep from here on
+        keeps.start()
+        self.addCleanup(keeps.stop)
         note = toolupdates.due_note()
         self.assertTrue(note.startswith("The daily check of the tools you use hasn't run today. "), note)
         self.assertIn("run `wb upstream outdated`", note)

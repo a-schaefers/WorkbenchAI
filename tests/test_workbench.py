@@ -41922,7 +41922,8 @@ console.log(JSON.stringify({ failed }))
                 out = json.loads(self.ask(url, "api", "GET", path) or "{}")
                 rows = out.get("data", out) if isinstance(out, dict) else out
                 got += [r for r in (rows if isinstance(rows, list) else rows.get("items", []) if isinstance(rows, dict) else [])
-                        if isinstance(r, dict) and (r.get("metadata") or r.get("payload", {}).get("metadata") or {}).get("source") == "workbench.notice"]
+                        if isinstance(r, dict) and (meta := r.get("metadata") or r.get("payload", {}).get("metadata") or {})
+                        .get("source") == "workbench.notice" and meta.get("task") == "t-1313"]  # not the daily tools note (#2080)
             return got
         ts = store.now()
         store.append_jsonl(store.home() / "notify.jsonl", {"task": "t-1313", "kind": "review", "ts": ts, "text": "the diff"})
