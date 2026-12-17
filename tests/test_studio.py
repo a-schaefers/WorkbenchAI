@@ -189,6 +189,63 @@ class Studio(tw.Base):
         for secret in ("sekrit", "krita-bridge", "Bearer"):
             self.assertNotIn(secret, said)                           # names only, never a command or header
 
+    # A windowless Flatpak MCP server started in every Claude Code session, a tray icon to KDE's
+    # background-apps monitor until the session ended (2026-12-16): named, so each moves to its project
+    def test_a_flatpak_server_that_starts_in_every_session_is_named_and_one_in_a_project_is_not(self):
+        (self.claude / ".claude.json").write_text(json.dumps({
+            "mcpServers": {
+                "filmcraft": {"type": "stdio", "command": "flatpak",
+                              "args": ["run", "--command=filmcraft-cli", "ai.storyteller.filmcraft", "mcp"]},
+                "exported": {"command": "/var/lib/flatpak/exports/bin/ai.storyteller.soundcraft", "args": ["mcp"]},
+                "plain": {"command": "node", "args": ["x.js"]},
+                "web": {"type": "http", "url": "http://localhost:1/mcp"}},
+            "projects": {str(self.project): {"mcpServers": {
+                "photo": {"command": "flatpak", "args": ["run", "ai.storyteller.photocraft"]}}}}}))
+        (self.project / ".mcp.json").write_text(json.dumps({"mcpServers": {
+            "vector": {"command": "flatpak", "args": ["run", "ai.storyteller.vectorcraft"]}}}))
+        cfg = json.loads(Path(os.environ["WB_OPENCODE_CONFIG"]).read_text())
+        cfg["mcp"] = {"servers": {"oc-flat": {"type": "local", "command": ["flatpak", "run", "x.y.z"]},
+                                  "oc-off": {"type": "local", "command": ["flatpak", "run", "x.y.z"],
+                                             "enabled": False}}}
+        Path(os.environ["WB_OPENCODE_CONFIG"]).write_text(json.dumps(cfg))
+        names = ["exported", "filmcraft", "oc-flat", "oc-off"]
+        self.assertEqual(studio.every_session_flatpak(), names)
+        doc = self.look()
+        self.assertEqual(doc["every_session_flatpak"], names)
+        items = {it["name"]: it for it in doc["items"]}
+        for name in ("filmcraft", "exported", "oc-flat"):
+            self.assertTrue(items[name].get("every_session_flatpak"), name)
+        for name in ("photo", "vector", "plain", "web"):
+            self.assertFalse(items[name].get("every_session_flatpak"), name)
+        said = studio.report(doc, True)
+        self.assertEqual([line for line in said if "In every session:" in line], [
+            f"  In every session: {', '.join(names)} start a Flatpak app, a tray icon each while it runs: "
+            "move each to the project that uses it"])
+        line = next(line for line in said if line.startswith("  Other ("))
+        self.assertIn("filmcraft (connected, only in Claude Code, a Flatpak app in every session)", line)
+        self.assertIn("plain (connected, only in Claude Code)", line)
+        self.assertIn("  In every session: filmcraft starts a Flatpak app, a tray icon while it runs: "
+                      "move it to the project that uses it", studio.report(dict(doc, every_session_flatpak=["filmcraft"]), True))
+        # none anywhere: an empty list, and no such line
+        (self.claude / ".claude.json").write_text(json.dumps({"mcpServers": {"plain": {"command": "node"}}}))
+        Path(os.environ["WB_OPENCODE_CONFIG"]).write_text(json.dumps({}))
+        doc = self.look()
+        self.assertEqual(doc["every_session_flatpak"], [])
+        self.assertFalse([line for line in studio.report(doc, True) if line.startswith("  In every session:")])
+
+    def test_starts_flatpak_reads_both_shapes_and_never_raises(self):
+        self.assertTrue(studio.starts_flatpak({"command": "/usr/bin/flatpak", "args": ["--user", "run", "a.b.c"]}))
+        self.assertTrue(studio.starts_flatpak({"command": ["flatpak", "run", "a.b.c"]}))
+        self.assertFalse(studio.starts_flatpak({"command": ["flatpak", "ps"]}))
+        self.assertTrue(studio.starts_flatpak({"command": "/var/lib/flatpak/exports/bin/a.b.c"}))  # no args
+        self.assertFalse(studio.starts_flatpak({"command": "flatpak"}))
+        self.assertFalse(studio.starts_flatpak({"command": "flatpak", "args": "run"}))
+        self.assertFalse(studio.starts_flatpak({"command": 5}))
+        self.assertFalse(studio.starts_flatpak({}))
+        self.assertFalse(studio.starts_flatpak({"url": "http://x"}))
+        self.assertFalse(studio.starts_flatpak(None))
+        self.assertFalse(studio.starts_flatpak("flatpak run"))
+
     def test_a_name_made_only_of_kind_words_pairs_only_exactly_never_with_a_generator_that_contains_it(self):
         # the live trial of 2026-12-03: the owner's `sfx` server (a jsfxr wrapper) read as wb's
         # moss-sfx generator, connected; a tool's own word still pairs (krita-mcp, Krita)

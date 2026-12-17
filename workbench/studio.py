@@ -1514,6 +1514,48 @@ def claude_servers(cwd: Path) -> dict[str, dict]:
     return out
 
 
+def starts_flatpak(entry) -> bool:
+    """Whether a connected server's entry runs a Flatpak app: Claude Code's shape is
+    {"command": str, "args": [str, ...]}, OpenCode's {"command": [str, ...]}, the program first. A
+    `flatpak` program with `run` among its args, or a path under /flatpak/exports/bin/ (an
+    exported app's launcher). Never raises: an entry is the user's file."""
+    if not isinstance(entry, dict):
+        return False
+    cmd = entry.get("command")
+    if isinstance(cmd, list):
+        if not cmd or not all(isinstance(x, str) for x in cmd):
+            return False
+        prog, args = cmd[0], cmd[1:]
+    elif isinstance(cmd, str):
+        args = entry.get("args", [])  # Claude Code leaves out an empty args
+        if not isinstance(args, list) or not all(isinstance(x, str) for x in args):
+            return False
+        prog = cmd
+    else:
+        return False
+    return (os.path.basename(prog) == "flatpak" and "run" in args) or "/flatpak/exports/bin/" in prog.replace(os.sep, "/")
+
+
+def every_session_flatpak() -> list[str]:
+    """The sorted, de-duplicated names of the servers that start a Flatpak app in every session
+    of their driver: Claude Code's user scope (.claude.json's top-level mcpServers, never a
+    project's) and OpenCode's global ones, a turned off one too (OpenCode starts those all the
+    same). A windowless Flatpak instance is a tray icon to KDE while it runs (2026-12-16)."""
+    names: set[str] = set()
+    top = _json_file(claude_config()).get("mcpServers")
+    for name, entry in (top or {}).items() if isinstance(top, dict) else ():
+        if starts_flatpak(entry):
+            names.add(str(name))
+    from . import context
+    try:
+        found = context.users_mcp_servers()  # as opencode_servers wraps it, but `enabled: false` too
+    except (RuntimeError, OSError) as e:
+        _skipped("OpenCode's connected servers", e)
+        found = {}
+    names.update(str(n) for n, e in found.items() if isinstance(e, dict) and starts_flatpak(e))
+    return sorted(names)
+
+
 def opencode_servers() -> dict[str, dict]:
     """OpenCode's connected servers by name, as wb reads them for agents (context.
     users_mcp_servers: 2.x's mcp.servers over 1.x's mcp), but one turned off (`"enabled": false`);
@@ -1782,12 +1824,15 @@ def discover(cwd: Path | None = None, page_text: str | None = None, before: dict
     # none: gated on both having servers, every Claude Code server was listed as OpenCode's to use
     # when OpenCode had none of its own (the PR A review, 2026-12-02). One driver alone marks none.
     both = drivers_here() >= {"Claude Code", "OpenCode"}
+    tray = set(every_session_flatpak())  # one read of both configs, not one per server
     for name in dict.fromkeys([*claude, *opencode]):
         entry = claude.get(name) or opencode.get(name) or {}
         online, host = _remote(entry)
         extra: dict = {}
         if online:
             extra.update(online=True, files_to=host)
+        if name in tray:
+            extra["every_session_flatpak"] = True
         if both and (name in claude) != (name in opencode):
             extra["only_in"] = "Claude Code" if name in claude else "OpenCode"
         hit = pair(name)
@@ -1852,7 +1897,8 @@ def discover(cwd: Path | None = None, page_text: str | None = None, before: dict
                        "commands": commands, "generators": sum("generator" in it["how"] and not it.get("missing")
                                                                for it in items),
                        "howtos": len(howtos), "services": sum("service" in it["how"] for it in items)},
-            "items": items, "howtos_other": other_howtos, "recipes": recipes}
+            "items": items, "howtos_other": other_howtos, "recipes": recipes,
+            "every_session_flatpak": sorted(tray)}
 
 
 def look(cwd: Path | None = None) -> tuple[dict, bool]:
@@ -1936,6 +1982,8 @@ def _tags(it: dict) -> str:
         bits.append("paid")
     if it.get("only_in"):
         bits.append(f"only in {it['only_in']}")
+    if it.get("every_session_flatpak"):
+        bits.append("a Flatpak app in every session")
     if it.get("new"):
         bits.append("new")
     return ", ".join(bits)
@@ -1959,6 +2007,11 @@ def report(doc: dict, written: bool) -> list[str]:
         out.append(f"  {GROUP_NAMES[g]} ({len(rows)}): {', '.join(shown)}{more}")
     if doc.get("howtos_other"):
         out.append(f"  Other how-tos: {doc['howtos_other']} (pair with no tool here)")
+    if names := doc.get("every_session_flatpak"):
+        one = len(names) == 1
+        out.append(f"  In every session: {', '.join(names)} {'starts' if one else 'start'} a Flatpak app, "
+                   f"a tray icon {'' if one else 'each '}while it runs: move {'it' if one else 'each'} "
+                   "to the project that uses it")
     sees = doc.get("sees_images")
     out.append("  Sees pictures: " + ("yes" if sees else "no: check them by measuring (wb studio check)"
                                       if sees is False else "unknown"))

@@ -82,7 +82,7 @@ By the shape of the work, not the tool:
 | **One edit**: a command or two | you | run it: a spec would cost more than the edit |
 | **Many edits** in a git repo: steps or files in a loop, each checked (forty clips to 9:16, a slideshow, a batch of sprites) | an agent | `wb start`, the role by size as for code; it may run `ffmpeg`, `ffprobe` and `magick`. Hand it a library skill that fits; review its probes and a contact sheet as you review a diff |
 | **Many edits outside git** (a folder of photos or recordings) | you | run the loop yourself; never `git init` a media folder unasked |
-| **An app with a connection** (an MCP server) | you | drive it; if its connection needs the app open, ask the user to open it (or do it another way, a script render) |
+| **An app with a connection** (an MCP server) | you | drive it; if its connection needs the app open, ask the user to open it (or do it another way, a script render). Connect it in the project that uses it, never at user scope (`reference/landscape.md`, *Which scope a server gets*) |
 | **ArtCraft apps, Aseprite** | you | not in the agents' lane: a Flatpak can't write its runtime files there, and Aseprite loads the user's extensions (paid ones too). Use the app's CLI |
 | **Many checked edits through a connection** | an agent, only when commands.json `mcp` gives it that server | wb hands an agent only a server holding no credential, and you name none whose tools run code in an app (nearly every live bridge: `reference/landscape.md`); otherwise you |
 | **Judging** motion, timing, sound, taste | the user | you pick from a shortlist, say why and go on; they may swap it (stopping for their pick only where Asking first asks before `media-picks`) |
@@ -316,7 +316,9 @@ decks, spreadsheets, CAD and file inspection. Alpha: check every result.
 if the app isn't installed yet, install it the way ArtCraft ships it on this platform (for Linux,
 ArtCraft's signed Flatpak remote for the user alone, no sudo). Say so in one line as it starts
 ("installing <app>, about N MB"); asked first only where Asking first asks before `installs`, and a
-`declined:` note of theirs means not again.
+`declined:` note of theirs means not again. An app's MCP server, when a job needs one, is connected
+in that job's project with `flatpak run --die-with-parent`, never at user scope: a Flatpak started in
+every session stays in the user's tray all day (`reference/landscape.md`, *Which scope a server gets*).
 
 **A bug in a skill, CLI tool or MCP server you use:** one offer, once ever, of the local fix and the
 pull request, and follow any derived skill's upstream by itself (`wb upstream drift`): SKILL.md,
