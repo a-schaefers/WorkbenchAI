@@ -546,17 +546,21 @@ def _run(argv: list[str], timeout: float, env: dict[str, str] | None = None) -> 
 
 
 def _flatpak_apps(names: set[str]) -> list[dict]:
-    """The Flatpak apps among ``names`` (casefolded: the apps `wb studio` found): {id, name, installed}."""
+    """The Flatpak apps among ``names`` (casefolded: the apps `wb studio` found): {id, name, installed}.
+    A publisher's launcher comes with its apps (an id ending `-launcher` beside one of theirs): the
+    ArtCraft Launcher, which holds the user's consent for agents, found by no studio look (2026-12-16)."""
     if not names or not shutil.which("flatpak"):
         return []
     r = _run(["flatpak", "list", "--app", "--columns=application,name,version"], 5)
-    out = []
+    rows = []
     for line in (r.stdout if r and not r.returncode else "").splitlines():
         app_id, _, rest = line.partition("\t")
         name, _, ver = rest.partition("\t")
-        if name.strip().casefold() in names:
-            out.append({"id": app_id.strip(), "name": name.strip(), "installed": ver.strip() or None})
-    return out
+        rows.append({"id": app_id.strip(), "name": name.strip(), "installed": ver.strip() or None})
+    out = [a for a in rows if a["name"].casefold() in names]
+    publishers = {a["id"].rpartition(".")[0] for a in out}
+    return out + [a for a in rows if a not in out and a["id"].endswith("-launcher")
+                  and a["id"].rpartition(".")[0] in publishers]
 
 
 # --- apps and commands that aren't Flatpaks ---------------------------------------------------------

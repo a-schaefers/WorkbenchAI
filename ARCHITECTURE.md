@@ -20104,7 +20104,8 @@ weeks without an update (the owner: "a full maintainence by you for the user, ch
   in `$WB_SKILLS`'s log, skills.add's trailer or one in a `wb skill patch` message, its subject too; a later `wb upstream
   record <skill> --to <sha>` moves it, so a seed followed is said changed no longer: a seed), and the apps and commands
   the last look kept (found.json's `app` and `command` items: the apps that make things or that a connection, how-to or
-  command joined, so 60 system apps never flood it): the Flatpak ones by `flatpak list --app` (by name), the rest by who
+  command joined, so 60 system apps never flood it): the Flatpak ones by `flatpak list --app` (by name, with
+  their publisher's `-launcher` id beside them: the ArtCraft Launcher, `_flatpak_apps`, 2026-12-16), the rest by who
   installed their file (`_app_items`, `_native`; the owner, 2026-12-03: "it would be nice to support non flatpak versions
   as well though, like if the apps were just found plain on the normal path … if homebrew installed it or if pacman or
   apt had installed it").
