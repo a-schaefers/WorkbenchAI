@@ -18,7 +18,8 @@
 //   Claude Code has none of), SCOUT_NOTE (scout.json `offered_at`, which the mod writes too: one
 //   offer a due period for both);
 // - the tools' daily check: `wb upstream outdated --if-due` at the first tick of a local day once a
-//   session here has one to tell; wb's note a note the next turn reads, as the model check's;
+//   session here has one to tell, in a server that delegated or has an active Workbench-mode
+//   session, as the model check; wb's note a note the next turn reads, as the model check's;
 // - the web app's settings changes: `wb settings offers --if-due --json` once settings-changes.jsonl
 //   grew, into the session the web chat listens to here, else the one the user last typed in, and
 //   never while another listener's claim stands (that host says them); a change with help is a
@@ -94,12 +95,13 @@ export class Jobs {
     }
     // The tools' daily check (2026-12-16: raised only by wb studio and the weekly check, no update was
     // applied in weeks): the first tick of a local day once a session here has one to tell asks wb,
-    // whose note says what is due and what to do by the user's Keep tools up to date, once a day for
-    // every session and host (toolupdates.due_note; the mod's prompt.context asks it too). A note the
-    // next turn reads, as the model check's
+    // whose note says what is due and what to do by the user's Keep tools up to date, once a day
+    // (toolupdates.due_note; the mod's prompt.context asks it too). A note the next turn reads, as the
+    // model check's, and as it only in a server that delegated or has a session in Workbench mode: a
+    // book project's driver, never in the mode, updated two ArtCraft apps mid-task (2026-12-18)
     const day = new Date(now).toDateString()
     const told = l.typed || l.lastEnded
-    if (this.toolsDay !== day && told) {
+    if (this.toolsDay !== day && told && (l.delegated.size || await l.hasActiveMode())) {
       this.toolsDay = day
       const r = await l.deps.run(['upstream', 'outdated', '--if-due'], undefined, JOB_MS)
       if (r.code === 0 && r.out.trim().startsWith('The daily check')) {

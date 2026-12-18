@@ -20091,12 +20091,16 @@ weeks without an update (the owner: "a full maintainence by you for the user, ch
   (exit 1). A note said marks `said_day` too, so `wb studio` doesn't repeat it. Keeping tools up to date off says
   nothing and marks nothing. A check under `IDLE_SECS` (a week) old that found nothing here to keep says nothing, and
   so does a first day with nothing in `inventory` that has an index to check (`_keeps_any`: a fresh install), so a
-  user with no tools isn't sent to an empty check daily. The Claude Code mod asks it at the first `prompt.context` of a
-  day (`mem.toolsDay`, `TOOLS_DUE_MS` 10 s) and adds the `workbench-tools-due` block, in any session. OpenCode's
-  `Jobs.tick` asks it once a day when a session here has been typed in or ended a turn, and sends the note as a steer
-  that doesn't resume. Antigravity's `runIdleJobsIfDue` asks it once a day (`agy-jobs.json`'s `toolsDay`) and keeps the
-  note as `pendingTools`, said at the next turn of any conversation (`mode.ts` `consumePendingTools`, on the path
-  outside Workbench mode too), and dropped when the next day's ask is not due.
+  user with no tools isn't sent to an empty check daily. Only a session in Workbench mode asks, as for the weekly model
+  check (#919). Until 2026-12-18 every session did: a book project's driver, never in the mode, updated two ArtCraft
+  apps in the middle of its work. A session outside the mode doesn't ask, so the day's note waits for one in it. The
+  Claude Code mod asks at the first `prompt.context` of a day in the mode (`st.delegating`, or `mem.delegated`: on in
+  this load) (`mem.toolsDay`, `TOOLS_DUE_MS` 10 s) and adds the `workbench-tools-due` block. OpenCode's `Jobs.tick`
+  asks once a day when a session here has been typed in or ended a turn, in a server that delegated or has a session
+  in the mode (`hasActiveMode`), and sends the note as a steer that doesn't resume. Antigravity's `runIdleJobsIfDue`
+  asks once a day from a conversation in the mode (`isModeActive`; `agy-jobs.json`'s `toolsDay`) and keeps the note as
+  `pendingTools`, said at the next turn of a conversation in the mode (`mode.ts` `consumePendingTools`), and dropped
+  when the next day's ask is not due.
 - **What is checked** (`toolupdates.inventory`) is what `wb studio` already finds, read through its own finders, never a
   second parser: both drivers' connected servers (`studio.claude_servers`, `studio.opencode_servers`; their `command`
   and `args`, or a `url`: never `env` or `headers` but by `health`), the skills (`studio.howto_dirs`), plus the clones

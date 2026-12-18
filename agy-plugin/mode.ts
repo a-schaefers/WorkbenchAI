@@ -708,9 +708,6 @@ export async function handleHook(
       run: deps.run,
     })
     const notes = [...kwOut.notes]
-    // the tools' daily note, in a conversation outside Workbench mode too (consumePendingTools)
-    const pendingTools = newTurn && !subagent && !synthetic && !cmdOut.handled ? consumePendingTools(deps, home) : null
-    if (pendingTools) notes.push(`[workbench] ${pendingTools}`)
     return notes.length > 0
       ? { injectSteps: notes.map((text) => ({ systemMessage: { systemMessage: text } })) }
       : {}
@@ -849,9 +846,10 @@ export async function handleHook(
     const pendingUpdate = consumePendingUpdate(deps, home, now)
     if (pendingUpdate) blocks.push(`[workbench] ${pendingUpdate}`)
   }
-  // in any conversation, as the Claude Code mod's block: the Stop hook's idle jobs run in every one, so a
-  // note kept for Workbench mode alone was lost to a user who drives with another host that day
-  if (newTurn && !subagent && !synthetic && !cmdOut.handled && !deepCmdOut.handled) {
+  // in Workbench mode only, as the Claude Code mod's block: the Stop hook's idle jobs ask for it only
+  // from a conversation in the mode, and a book project's driver outside it updated two ArtCraft apps
+  // mid-task (2026-12-18)
+  if ((wasInMode || activatedNow) && newTurn && !subagent && !synthetic && !cmdOut.handled && !deepCmdOut.handled) {
     const pendingTools = consumePendingTools(deps, home)
     if (pendingTools) blocks.push(`[workbench] ${pendingTools}`)
   }

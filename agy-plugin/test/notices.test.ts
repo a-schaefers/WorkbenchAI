@@ -798,8 +798,7 @@ test('#1992 Behaviour 8: runIdleJobsIfDue queues pendingUpdate in agy-jobs.json 
     expect(jobCalls).toEqual([
       ['deepmode', '--moved'],
       ['update', '--check', '--if-due'],
-      ['optimize', 'start', '--if-due'],
-      ['upstream', 'outdated', '--if-due'], // the tools' daily check
+      ['optimize', 'start', '--if-due'], // no tools' daily check: conv-1 isn't in Workbench mode
     ])
     expect(existsSync(join(home, 'update-told.json'))).toBe(false)
     const jobs = JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8')) as { pendingUpdate?: string }
@@ -819,8 +818,9 @@ test('#1992 Behaviour 8: runIdleJobsIfDue queues pendingUpdate in agy-jobs.json 
   }
 })
 
-test('the tools\' daily check: the first idle of a day asks wb, keeps its note for the next turn, and drops it when not due', async () => {
-  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks
+test('the tools\' daily check: the first idle of a day in Workbench mode asks wb, keeps its note for the next turn, and drops it when not due', async () => {
+  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks.
+  // 2026-12-18: a book project's conversation, never in the mode, got it and updated two ArtCraft apps
   const home = makeScratch('notices-tools')
   try {
     const repo = join(home, 'repo')
@@ -838,7 +838,11 @@ test('the tools\' daily check: the first idle of a day asks wb, keeps its note f
         return due ? { code: 0, out: note, err: '' } : { code: 1, out: 'not due', err: '' }
       },
     })
-    const jobs = () => JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8')) as { pendingTools?: string }
+    const jobs = () => JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8')) as { pendingTools?: string; toolsDay?: string }
+    await runIdleJobsIfDue(home, 'conv-plain', repo, deps)
+    expect(calls.filter(c => c[0] === 'upstream')).toEqual([])               // outside the mode: wb not asked
+    expect(jobs().toolsDay).toBeUndefined()                                  // and the day kept for one in it
+    writeFileSync(join(home, 'agy-modes.json'), JSON.stringify({ modes: { 'conv-1': nowMs } }), 'utf8')
     await runIdleJobsIfDue(home, 'conv-1', repo, deps)
     expect(calls.filter(c => c[0] === 'upstream')).toEqual([['upstream', 'outdated', '--if-due']])
     expect(jobs().pendingTools).toBe(note)

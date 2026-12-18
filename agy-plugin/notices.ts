@@ -260,10 +260,12 @@ export async function runIdleJobsIfDue(
   const isQuiet = owner.isQuietForJobs(conversationId, here)
   const updateDue = now - updateAt >= JOBS_COOLDOWN_MS
   const optimizeDue = isQuiet && now - optimizeAt >= JOBS_COOLDOWN_MS
-  // the tools' daily check (2026-12-16): wb says what is due once a day for every session and host
-  // (toolupdates.due_note; the Claude Code mod and the OpenCode plugin ask it too)
+  // the tools' daily check (2026-12-16): wb says what is due once a day (toolupdates.due_note; the
+  // Claude Code mod and the OpenCode plugin ask it too), asked only from a conversation in Workbench
+  // mode: a book project's driver, never in the mode, updated two ArtCraft apps mid-task (2026-12-18),
+  // and an ask from one outside it would spend the day's note
   const day = new Date(now).toDateString()
-  const toolsDue = state.toolsDay !== day
+  const toolsDue = state.toolsDay !== day && isModeActive(home, conversationId, (p) => d.read(p))
   if (!legacyDeepmode && !updateDue && !optimizeDue && !toolsDue) return
 
   let nextState: JobsState = {

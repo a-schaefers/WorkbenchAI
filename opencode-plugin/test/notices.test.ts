@@ -313,8 +313,9 @@ test('the jobs: the update check after a turn, the model check after a quiet min
   expect(note.map(o => [o.sessionID, o.text, o.delivery, o.resume])).toEqual([['ses_drv', SCOUT_NOTE('the weekly model check is due: ask your driver to run it (wb scout lists what to check)'), 'steer', false]])
 })
 
-test('the tools\' daily check: the first tick of a day asks wb once, its note a line the next turn reads', async () => {
-  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks
+test('the tools\' daily check: the first tick of a day in Workbench mode asks wb once, its note a line the next turn reads', async () => {
+  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks.
+  // 2026-12-18: a book project's session, never in the mode, got it and updated two ArtCraft apps
   const note = 'The daily check of the tools you use found 3 updates. After the work in hand, run `wb upstream outdated`.'
   let due = true
   const w = world({ on: args => args.join(' ') === 'upstream outdated --if-due'
@@ -323,6 +324,9 @@ test('the tools\' daily check: the first tick of a day asks wb once, its note a 
   expect(w.calls.includes('upstream outdated --if-due')).toBe(false) // nobody has used a session here yet
   await w.lane.ended('ses_drv')
   await new Promise(r => setTimeout(() => r(undefined), 5))
+  await w.lane.scan()
+  expect(w.calls.includes('upstream outdated --if-due')).toBe(false) // a session outside the mode: the day kept
+  ;(w.sessions.ses_drv as { id: string; agent?: string }).agent = 'workbench'
   await w.lane.scan()
   expect(w.calls.filter(c => c === 'upstream outdated --if-due').length).toBe(1)
   const said = w.offered.filter(o => o.text.startsWith('[workbench] The daily check'))
