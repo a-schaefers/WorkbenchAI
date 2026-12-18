@@ -1851,7 +1851,8 @@ def due_note() -> str | None:
     plugins' notes). Until 2026-12-16 only `wb studio`, run for media work, and the weekly check
     raised the check: 12 ArtCraft Flatpaks and a skills clone that changed upstream daily waited
     for weeks with no update ever applied (the owner: "a full maintainence by you for the user,
-    chiming in to update"). Once a day for every session (due_day, marked whatever it says). None
+    chiming in to update"). Once a day (due_day, marked whatever it says), asked only by a session in
+    Workbench mode (the hosts' gate, 2026-12-18: one outside it updated apps mid-task). None
     with keeping up to date off, or when the last check, under IDLE_SECS old, found nothing here to
     keep, or when nothing here has an index to check (`_keeps_any`). A note said
     marks said_day too, so `wb studio` doesn't say it again that day."""

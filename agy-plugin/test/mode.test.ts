@@ -1519,7 +1519,7 @@ test('#1992 Behaviour 8: Stop queues pendingUpdate in agy-jobs.json, PreInvocati
   }
 })
 
-test('the tools\' daily note the idle jobs kept is said once at the next turn, in Workbench mode or not', async () => {
+test('the tools\' daily note the idle jobs kept is said once at the next turn in Workbench mode, never outside it', async () => {
   const home = makeScratch()
   try {
     const repo = join(home, 'repo')
@@ -1540,12 +1540,14 @@ test('the tools\' daily note the idle jobs kept is said once at the next turn, i
       conversationId: 'conv-tools', cwd: repo, lastUserInput: 'next', stepIdx: 2, invocationNum: 0, initialNumSteps: 6,
     }, modeDeps)
     expect(next).toEqual({})                                                // once
-    // a conversation never in Workbench mode gets it too: the idle jobs run in every one
+    // a conversation never in Workbench mode doesn't get it, and leaves it for one in the mode: a book
+    // project's driver outside the mode updated two ArtCraft apps mid-task (2026-12-18)
     writeFileSync(join(home, 'agy-jobs.json'), JSON.stringify({ toolsDay: 'x', pendingTools: note }), 'utf8')
     const plain = await handleHook('PreInvocation', {
       conversationId: 'conv-plain', cwd: repo, lastUserInput: 'hello', stepIdx: 0, invocationNum: 0, initialNumSteps: 2,
     }, modeDeps)
-    expect(textsOf(plain)).toEqual([`[workbench] ${note}`])
+    expect(textsOf(plain)).toEqual([])
+    expect(JSON.parse(readFileSync(join(home, 'agy-jobs.json'), 'utf8'))).toEqual({ toolsDay: 'x', pendingTools: note })
   } finally {
     rmSync(home, { recursive: true, force: true })
   }

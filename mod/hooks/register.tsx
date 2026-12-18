@@ -5740,10 +5740,13 @@ export const register: Register = (on, options) => {
     }
     // The tools' daily check (2026-12-16: raised only by wb studio and the weekly check, no update was
     // applied in weeks): the first prompt of a local day asks wb, whose note says what is due and what
-    // to do by the user's Keep tools up to date, once a day for every session and host
-    // (toolupdates.due_note; the OpenCode plugin's jobs.ts and Antigravity's notices.ts ask it too)
+    // to do by the user's Keep tools up to date, once a day (toolupdates.due_note; the OpenCode
+    // plugin's jobs.ts and Antigravity's notices.ts ask it too). Only in a session in Workbench mode,
+    // as the weekly check (#919): the plugin runs in every session, and a book project's driver,
+    // never in the mode, updated two ArtCraft apps mid-task (2026-12-18). Asked only there, so
+    // another project's session doesn't spend the day's note
     const day = new Date(await $.clock.now()).toDateString()
-    if (mem.toolsDay !== day) {
+    if (mem.toolsDay !== day && (st.delegating || mem.delegated)) {
       mem.toolsDay = day
       const tools = await runWb($, ['upstream', 'outdated', '--if-due'], TOOLS_DUE_MS)
       if (tools.ok && tools.out.startsWith('The daily check')) blocks.push({ name: 'workbench-tools-due', text: tools.out })

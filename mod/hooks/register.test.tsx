@@ -2683,8 +2683,9 @@ test('the weekly model check is raised once, in a quiet moment of a session in u
   expect(asked[0]).not.toContain('licence')          // wb scout says it beside the engines it lists
 })
 
-test('the tools\' daily check: the first prompt of a day asks wb once, and its note is a context block', async ($, on) => {
-  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks
+test('the tools\' daily check: the first prompt of a day in Workbench mode asks wb once, and its note is a context block', async ($, on) => {
+  // 2026-12-16: only wb studio and the weekly check raised it, and no update was applied in weeks.
+  // 2026-12-18: a book project's session, never in the mode, got it and updated two ArtCraft apps
   const clock = mock.clock(on, { now: new Date(2027, 0, 15, 23, 58).getTime() })  // two minutes to midnight
   const files: Record<string, string> = {}
   fakeTasks(on, files, [])
@@ -2699,8 +2700,12 @@ test('the tools\' daily check: the first prompt of a day asks wb once, and its n
   })
   const tools = async () => (await $.prompt.context({ blocks: [] })).blocks.filter((b: any) => b.name === 'workbench-tools-due')
   const asked = () => runs.filter(r => r[1] === 'upstream')
+  on('skill.prompt', (_: any, e: any) => ({ text: e.text }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  expect((await tools()).map((b: any) => b.text)).toEqual([note])     // a session that never used workbench too
+  expect(await tools()).toEqual([])                                   // a session that never used workbench:
+  expect(asked()).toEqual([])                                         // wb not asked, the day's note kept
+  await $.skill.prompt({ skill: 'workbench', text: 'delegate', frontmatter: {}, source: 'userSettings' })
+  expect((await tools()).map((b: any) => b.text)).toEqual([note])
   expect(asked()).toEqual([['wb', 'upstream', 'outdated', '--if-due']])
   expect(await tools()).toEqual([])                                   // once a day in this load
   expect(asked()).toHaveLength(1)
