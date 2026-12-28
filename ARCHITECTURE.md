@@ -20265,11 +20265,11 @@ WSL2's Debian on a Windows runner via `scripts/ci-wsl.sh` (dash as `/bin/sh`, no
 action), `PLATFORM_TESTS` passed in through `WSLENV` and sudo's `--preserve-env`; without it the script runs the suite,
 `scripts/suite.sh ${WB_TEST_SHARD:-1/1} 4`. Not required, but a release waits for a green nightly
 on its commit (`docs/release-checklist.md`; the 2026-11-19 audit: macOS failed unseen, nothing ran WSL).
-Its last job, `retry-failed`, starts `nightly-retry.yml` (`workflow_dispatch`, `run_id`), which waits for the run to end
-and asks GitHub to re-run its failed jobs: once for a job that failed or timed out, and up to attempt 4 for one GitHub never gave a
-machine (its annotation says `not acquired by Runner`). A run cancelled by hand asks nothing. It runs under `always()`: a job
-never started counts as cancelled, so `!cancelled()` skipped it on the red nights of 2026-12-17 to 28, each a macOS job
-with no machine. The owner prefers green over chasing one-off
+Its `retry-failed` job starts `nightly-retry.yml` (`workflow_dispatch`, `run_id`) as the run begins, needing no other job.
+That workflow waits for the run to end and asks GitHub to re-run its failed jobs: once for a job that failed or timed out, and up
+to attempt 4 for one GitHub never gave a machine (its annotation says `not acquired by Runner`). A run cancelled by hand it leaves
+alone. Until 2026-12-28 `retry-failed` waited on the other jobs, and GitHub skipped it whenever the macOS job got no machine,
+under `!cancelled()` and `always()` alike, so six nights from 2026-12-17 stayed red. The owner prefers green over chasing one-off
 flakes ("i cant afford you fixing nightly jobs for hours every single night", 2026-12-05), and allows no flaky tests (2026-12-05):
 a test that flakes twice, a `Flaky test` warning or red then green on one commit, is made deterministic or
 deleted the same day (CLAUDE.md). The event
@@ -20524,7 +20524,7 @@ Python twin, the goldens read through Bun) and `Checker`, which breaks a copy of
 a hand copy of a table or a phase set back in `register.tsx` or `tasks.ts`, a `require`, `.mts`, `.cts`, `.cjs` or `.jsx`
 importer of the kernel and a host file taking `core.ts`'s untyped record among them); `test_workflows.py` (the merge gate in plain text: every action pinned to a commit with its version,
 every workflow its own permissions, `check` never path-filtered and required from GitHub Actions, green only when every
-`suite` shard, `mod`, `kernel` and `opencode-plugin` are, the `kernel` job's steps in order, the `opencode-plugin` job's (#1328: OpenCode, then `patches.PLUGIN_TESTS`' two), the macOS nightly's kernel `check` after its tests and `opencode.yml`'s Bun goldens, the nightly's `macos` and `wsl` running only `PLATFORM_TESTS` (each name loads), its `retry-failed` run against a fake `gh`, the shards dealing each test once, a console line said with no state directory of a test's own failing that test by name, the ruleset without bypass, the plugin without
+`suite` shard, `mod`, `kernel` and `opencode-plugin` are, the `kernel` job's steps in order, the `opencode-plugin` job's (#1328: OpenCode, then `patches.PLUGIN_TESTS`' two), the macOS nightly's kernel `check` after its tests and `opencode.yml`'s Bun goldens, the nightly's `macos` and `wsl` running only `PLATFORM_TESTS` (each name loads), `nightly-retry.yml`'s script run against a fake `gh`, the shards dealing each test once, a console line said with no state directory of a test's own failing that test by name, the ruleset without bypass, the plugin without
 `version`, `owner-merge.yml` approving only the owner's pull requests without running their code); `test_docs.py`
 (every command and flag in *Every `wb` command*, every module in CLAUDE.md's layout, every `WB_*` variable in CLAUDE.md,
 CLAUDE.md under 25,000 characters; since #1288 the README naming the web app's settings and stats and its chat, no Settings or Stats tab in the README or the skill, the terminal primary in the skill, driving.md and here, and

@@ -58,58 +58,65 @@ class NightlyRetry(unittest.TestCase):
     owner prefers green over chasing one-off flakes ("i cant afford you fixing nightly jobs for hours
     every single night"): a failed job runs once more, and a test is fixed when it fails twice."""
 
-    def test_a_nightly_with_a_failed_job_runs_its_failed_jobs_again_and_never_in_a_loop(self):
+    def test_the_nightly_starts_its_retry_first_waiting_on_no_job(self):
         retry = text("nightly.yml").split("\n  retry-failed:\n", 1)[1]
-        self.assertIn("needs: [check, macos, wsl]", retry)
-        self.assertIn("always() && github.run_attempt < 4 &&", retry)         # never a loop
-        self.assertIn("contains(needs.*.result, 'failure')", retry)
-        self.assertIn("contains(needs.*.result, 'cancelled')", retry)         # a job GitHub never started
-        self.assertNotIn("unstarted", text("nightly.yml"))
+        self.assertNotIn("needs", retry)          # GitHub skipped it after a job it never started
+        self.assertIn("if: github.run_attempt == 1", retry)
         self.assertIn("gh workflow run nightly-retry.yml", retry)
         self.assertIn("actions: write", retry)
-        self.assertIn("checks: read", retry)                                  # the annotations
         again = text("nightly-retry.yml")
         self.assertIn("workflow_dispatch:", again)                            # the event policy's own
         self.assertNotRegex(again.split("\njobs:")[0], r"(?m)^  (workflow_run|repository_dispatch):")
-        self.assertIn("case \"$RUN\" in ''|*[!0-9]*)", again)                # a number, or nothing runs
         self.assertIn("RUN: ${{ inputs.run_id }}", again)                     # through env, never the shell's text
-        self.assertNotIn("${{ inputs.run_id }}\"", again.split("run: |", 1)[1])
-        self.assertIn("/rerun-failed-jobs", again)
-        self.assertIn('--jq .status)" = completed ] && break', again)         # after the run has ended
+        self.assertNotIn("${{", again.split("run: |", 1)[1])
+        for scope in ("actions: write", "checks: read"):
+            self.assertIn(scope, again)
 
-    def asks(self, attempt: int, failed: bool, cancelled: dict) -> bool:
-        """Whether retry-failed's own script starts nightly-retry.yml, its `gh` a fake that knows
-        ``cancelled``: each cancelled job's id and annotation."""
-        script = textwrap.dedent(text("nightly.yml").split("\n  retry-failed:\n", 1)[1].split("run: |\n", 1)[1])
+    def reruns(self, *attempts: dict, run: str = "77") -> int:
+        """How many times nightly-retry.yml's own script asks for the failed jobs again, its `gh` and
+        `sleep` fakes: each of ``attempts`` is that attempt's jobs, {id: conclusion or annotation}."""
+        script = textwrap.dedent(text("nightly-retry.yml").split("run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            for job, says in cancelled.items():
-                (tmp / f"says-{job}").write_text(says + "\n")
-            (tmp / "gh").write_text(
-                "#!/bin/sh\ncase \"$*\" in\n"
-                f"  *attempts/{attempt}/jobs*) echo {' '.join(map(str, cancelled))} ;;\n"
-                f"  *check-runs/*/annotations*) j=${{2#*check-runs/}}; cat {tmp}/says-${{j%%/*}} ;;\n"
-                f"  'workflow run nightly-retry.yml '*'run_id=77') touch {tmp}/asked ;;\n"
-                "  *) echo \"unexpected: $*\" >&2; exit 9 ;;\nesac\n")
-            (tmp / "gh").chmod(0o755)
-            r = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, env={
-                "PATH": f"{tmp}:{os.environ['PATH']}", "REPO": "o/r", "RUN": "77", "REF": "main",
-                "ATTEMPT": str(attempt), "FAILED": str(failed).lower()})
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            return (tmp / "asked").exists()
+            for n, jobs in enumerate(attempts, 1):
+                (tmp / f"jobs-{n}").write_text("".join(
+                    f"{n}{j}:{c if c in ('success', 'failure') else 'cancelled'}\n" for j, c in jobs.items()))
+                for j, c in jobs.items():
+                    (tmp / f"says-{n}{j}").write_text(c + "\n")
+            (tmp / "at").write_text("1\n")
+            (tmp / "gh").write_text(f"""#!/bin/sh
+cd {tmp}
+case "$*" in
+  *-X\\ POST*runs/77/rerun-failed-jobs) echo $(($(cat at) + 1)) > at; touch lag ;;
+  *attempts/*/jobs*) n=${{2#*attempts/}}; cat jobs-${{n%%/*}} ;;
+  *check-runs/*/annotations*) j=${{2#*check-runs/}}; cat says-${{j%%/*}} ;;
+  *runs/77\\ --jq*) if [ -e lag ]; then rm lag; echo completed $(($(cat at) - 1)); else echo completed $(cat at); fi ;;
+  *) echo "unexpected: $*" >&2; exit 9 ;;
+esac
+""")
+            (tmp / "sleep").write_text("#!/bin/sh\n")
+            for f in ("gh", "sleep"):
+                (tmp / f).chmod(0o755)
+            r = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, timeout=20,
+                               env={"PATH": f"{tmp}:{os.environ['PATH']}", "REPO": "o/r", "RUN": run})
+            self.assertEqual(r.returncode, 0 if run == "77" else 64, r.stdout + r.stderr)
+            return int((tmp / "at").read_text()) - 1
 
     def test_a_job_github_never_gave_a_machine_is_asked_for_again_and_a_run_cancelled_by_hand_is_not(self):
-        # 2026-12-17 to 28: the macOS job got no machine on six nights and was never asked for again,
-        # as GitHub calls it cancelled and `!cancelled()` skipped retry-failed (run 52342558577)
-        unstarted = "The job was not acquired by Runner of type hosted even after multiple attempts"
-        for attempt in (1, 2, 3):
-            self.assertTrue(self.asks(attempt, False, {5: unstarted}), attempt)
-        self.assertFalse(self.asks(1, False, {5: "The operation was canceled."}))
-        self.assertFalse(self.asks(1, True, {5: unstarted, 6: "The operation was canceled."}))
-        self.assertTrue(self.asks(1, True, {}))                               # a failed test, once
-        self.assertFalse(self.asks(2, True, {5: unstarted}))                  # and not twice
-        self.assertTrue(self.asks(1, False, {5: "The job has exceeded the maximum execution time of 1h0m0s"}))
-        self.assertFalse(self.asks(2, False, {5: "The job has exceeded the maximum execution time of 1h0m0s"}))
+        # 2026-12-17 to 28: the macOS job got no machine on six nights and was never asked for again
+        none = {5: "The job was not acquired by Runner of type hosted even after multiple attempts"}
+        late = {5: "The job has exceeded the maximum execution time of 1h0m0s"}
+        by_hand, ok, bad = {6: "The operation was canceled."}, {5: "success"}, {7: "failure"}
+        self.assertEqual(self.reruns(none, ok), 1)
+        self.assertEqual(self.reruns(none, none, none, none), 3)              # attempt 4 is the last
+        self.assertEqual(self.reruns(ok), 0)
+        self.assertEqual(self.reruns(by_hand), 0)
+        self.assertEqual(self.reruns({**bad, **by_hand}), 0)
+        self.assertEqual(self.reruns(bad, ok), 1)                             # a failed test, once
+        self.assertEqual(self.reruns(bad, bad), 1)                            # and not twice
+        self.assertEqual(self.reruns(late, late), 1)
+        self.assertEqual(self.reruns(none, {**none, **bad}), 1)
+        self.assertEqual(self.reruns(run="7;ls"), 0)                          # a number, or nothing runs
 
 
 class RequiredCheck(unittest.TestCase):
