@@ -13727,6 +13727,9 @@ class RealOpenCode(Base):
         agent = max(reqs, key=lambda r: len(r.get("tools", [])))  # not the title request
         text = json.dumps(agent["messages"])
         tools = {t["function"]["name"] for t in agent["tools"]}
+        # `classify` calls a model of its own choosing: every agent had it, unseen, until the size
+        # check below failed on 2.6 (2026-12-17)
+        self.assertFalse({"classify", "generate_image", "generate_video"} & tools, tools)
         reach = {it["name"] for it in items if it["state"] == "reaches"}
         canaries = {"CANARY-OC-AGENTS": "~/.config/opencode/AGENTS.md",
                     "CANARY-OC-INSTRUCTION": "~/notes/extra.md", "CANARY-OC-SKILL": "skill oc-skill",
@@ -44460,6 +44463,12 @@ class RealOpenCodeAPI(_KeyholeTest):
             want["settings"].pop("baseURL")
             # the window and output as the task plans to them, not the catalog's (#1017)
             want["limit"] = models.api_limits({"limit": want["limit"]})["limit"]
+            # the provider's default effort (2.6.0, 2026-12-17), a label read off the `reasoning` the
+            # file leaves out: no request carries it (catalog_doc)
+            label = want.get("experimental", {})
+            label.pop("defaultVariant", None)
+            if not label:
+                want.pop("experimental", None)
             self.assertEqual(got, want)                                    # field for field
         # a run of the model the binary lacks, through the keyhole, its variant applied
         m = found[f"{new['providerID']}/{new['id']}"]

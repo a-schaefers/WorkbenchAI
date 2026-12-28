@@ -20,7 +20,8 @@ three apart: a skip is not a pass. A release may ship with a skip only when its 
   - [ ] `wsl`: WSL2's Debian, dash, a user who isn't root, OpenCode, the platform tests,
         finished.
   - A job that failed once and passed on its one automatic re-run (`retry-failed`, 2026-12-05)
-    counts as green; one that failed twice in a row is fixed or has an issue.
+    counts as green; one that failed twice in a row is fixed or has an issue. A job GitHub never
+    gave a machine is asked for again up to three times.
 - [ ] `opencode`: the newest OpenCode, or the break it found has an issue.
 - [ ] `agy`: pinned `agy 1.5.21` (`scripts/install-agy.sh`), `agy-plugin` tests/types, and real `agy` headless integration tests against `tests/fake_gemini.py`.
 - [ ] `chat`, when the web chat changed since the last release.

@@ -82,11 +82,17 @@ def _granted(key: str, items) -> dict:
     return out
 # Tools an unattended run in a worktree must not use. Nobody answers `question`. Code mode
 # (`execute`) and the opencode_* tools can move the session or remove worktrees. A `subagent`
-# would load a second model onto the GPU behind the task's back. Denied tools also leave the prompt, which cuts
+# would load a second model onto the GPU behind the task's back. `classify` sends its text to the
+# first decision model OpenCode finds, at any provider, past the role and the day cap:
+# OpenCode listed it to every agent (measured on 2.5.1 and 2.6.7, about 740 tokens a request) until CI's
+# newest OpenCode went red on the prompt's size (2026-12-17). The media tools do the same; their
+# `experimental_` names are read as `generate_image` and `generate_video` since the rename
+# (v1/config/migrate.ts, 2.6.7). Denied tools also leave the prompt, which cuts
 # the fixed prompt from ~9k to ~3.5k tokens: less to read on every request. OpenCode 2.3 still
 # lists opencode_worktree_remove; the rule then refuses the call.
-DENIED_TOOLS = ("question", "experimental_image_generate", "execute", "subagent", "websearch",
-                "webfetch", "opencode_*", "*worktree*")  # the network, like curl: Claude's to allow
+DENIED_TOOLS = ("question", "experimental_image_generate", "experimental_video_generate", "classify",
+                "execute", "subagent", "opencode_*", "*worktree*",
+                "websearch", "webfetch")  # the network, like curl: Claude's to allow
 # wb's own OpenCode agent, which every `opencode run` names (`--agent`, runner.run_round; a
 # resumed `--session` is switched to it too). Without it OpenCode 2.3.2 took the session's agent
 # from the config's `default_agent`, and the user's global opencode.json is one of those
