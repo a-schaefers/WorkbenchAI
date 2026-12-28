@@ -1,10 +1,11 @@
-# Re-runs a nightly run's failed jobs once that run has ended, when nightly.yml's retry-failed job
-# found a job that failed on the run's first attempt, or one GitHub never gave a machine on any of the
-# first three (2026-12-05: the owner prefers green over
-# chasing one-off flakes, "i cant afford you fixing nightly jobs for hours every single night", so
-# a test is fixed only when it fails twice in a row). Attempt 4 skips retry-failed: never a loop. It
-# starts on workflow_dispatch, the one event a workflow's own token may start another
-# workflow with, so the Actions event policy (scripts/github-settings.sh) needs nothing new.
+# Waits for a nightly run to end and asks GitHub for its failed jobs again. nightly.yml's
+# retry-failed job starts it with the run. A job that failed or timed out is run once more: the owner
+# prefers green over chasing one-off flakes (2026-12-05, "i cant afford you fixing nightly jobs for
+# hours every single night"), so a test is fixed only when it fails twice in a row. A job GitHub never
+# gave a machine (macOS arm64 at capacity) says nothing about the code and is asked for up to attempt
+# 4: never a loop. A run cancelled by hand is left alone. It starts on workflow_dispatch, the one event
+# a workflow's own token may start another workflow with, so the Actions event policy
+# (scripts/github-settings.sh) needs nothing new.
 
 name: nightly-retry
 
@@ -21,22 +22,47 @@ permissions:
 jobs:
   rerun:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 350  # four attempts, each up to the nightly's 60 minutes and its queue
     permissions:
       actions: write
+      checks: read  # why a job was cancelled is in its annotations
     steps:
-      - name: Run the failed jobs again once the run has ended
+      - name: Run the failed jobs again each time the run ends
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN: ${{ inputs.run_id }}
         run: |
           case "$RUN" in ''|*[!0-9]*) echo "run_id must be a number" >&2; exit 64 ;; esac
-          # the run ends seconds after its last job (retry-failed, which started this): wait for it
-          for _ in $(seq 120); do
-            [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" = completed ] && break
-            sleep 10
+          attempt=0
+          while :; do
+            # the next attempt's end: a re-run just asked for can still read as the last one's
+            while :; do
+              now=$(gh api "repos/$REPO/actions/runs/$RUN" --jq '"\(.status) \(.run_attempt)"') || now="unread 0"
+              [ "${now% *}" = completed ] && [ "${now#* }" -gt "$attempt" ] && break
+              sleep 60
+            done
+            attempt=${now#* } failed= unstarted=
+            jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$attempt/jobs?per_page=100" \
+              --jq '.jobs[] | "\(.id):\(.conclusion)"')
+            for job in $jobs; do
+              case "$job" in
+                *:failure|*:timed_out) failed=1 ;;
+                *:cancelled)
+                  says=$(gh api "repos/$REPO/check-runs/${job%%:*}/annotations" --jq '.[].message')
+                  case "$says" in
+                    *"not acquired by Runner"*) unstarted=1 ;;
+                    *"exceeded the maximum execution time"*) failed=1 ;;
+                    *) echo "attempt $attempt: job ${job%%:*} was cancelled by hand, nothing asked"; exit 0 ;;
+                  esac ;;
+              esac
+            done
+            [ -n "$failed$unstarted" ] || { echo "attempt $attempt: nothing failed"; exit 0; }
+            if [ -n "$failed" ] && [ "$attempt" -gt 1 ]; then
+              echo "attempt $attempt: a job failed on a re-run, nothing asked"; exit 0
+            fi
+            [ "$attempt" -lt 4 ] || { echo "attempt $attempt: still no machine, giving up"; exit 0; }
+            sleep 120  # a moment for GitHub's runners to come back
+            gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"
+            echo "attempt $attempt: its failed jobs asked for again (failed: ${failed:-0}, no machine: ${unstarted:-0})"
           done
-          sleep 120  # a moment for GitHub's runners to come back
-          gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"
-          echo "run $RUN: its failed jobs asked for again"

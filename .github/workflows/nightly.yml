@@ -196,47 +196,22 @@ jobs:
           wsl -d Debian -u root -- cat /etc/os-release
       - run: wsl -d Debian -u root -- bash scripts/ci-wsl.sh
 
-  # A failed job is run once more (2026-12-05): nightly-retry.yml re-runs the run's failed jobs once
-  # this run has ended (a run can't re-run its own jobs while it is going). The owner prefers green
-  # over chasing one-off flakes ("i cant afford you fixing nightly jobs for hours every single
-  # night"), so a test is fixed only when it fails twice in a row: on the first attempt and on its
-  # re-run. A job GitHub never gave a machine (macOS arm64 at capacity) says nothing about the code,
-  # so it is asked for up to attempt 4: never a loop. GitHub reports that job as cancelled, which
-  # makes `!cancelled()` false: this job was skipped on every such night from 2026-12-17 to 28, and
-  # the badge stayed red. So it runs under always(), and tells a run cancelled by hand, which asks
-  # nothing, by the cancelled job's annotation.
+  # Starts nightly-retry.yml, which waits for this run to end and asks GitHub for its failed jobs
+  # again (a run can't re-run its own jobs while it is going). It needs no job and asks nothing of
+  # the others: until 2026-12-28 it waited on them, and GitHub skipped it whenever the macOS job got
+  # no machine, under `!cancelled()` (run 52342558577) and under `always()` too (run 52385334799).
+  # A re-run doesn't start a second one: nightly-retry.yml watches its own re-runs.
   retry-failed:
-    needs: [check, macos, wsl]
-    if: >-
-      ${{ always() && github.run_attempt < 4 &&
-      (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    if: github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
-      checks: read  # the annotations
     steps:
-      - name: Ask once more for the failed jobs
+      - name: Have the failed jobs asked for again
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN: ${{ github.run_id }}
           REF: ${{ github.ref_name }}
-          ATTEMPT: ${{ github.run_attempt }}
-          FAILED: ${{ contains(needs.*.result, 'failure') }}
-        run: |
-          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "cancelled") | .id')
-          for job in $jobs; do
-            says=$(gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message')
-            case "$says" in
-              *"not acquired by Runner"*) echo "job $job: GitHub never gave it a machine" ;;
-              *"exceeded the maximum execution time"*) FAILED=true ;;
-              *) echo "job $job was cancelled by hand: nothing asked"; exit 0 ;;
-            esac
-          done
-          if [ "$FAILED" = true ] && [ "$ATTEMPT" != 1 ]; then
-            echo "a job failed again on its re-run: nothing asked"; exit 0
-          fi
-          echo "asking nightly-retry.yml to run the failed jobs again once this run ends"
-          gh workflow run nightly-retry.yml --repo "$REPO" --ref "$REF" -f run_id="$RUN"
+        run: gh workflow run nightly-retry.yml --repo "$REPO" --ref "$REF" -f run_id="$RUN"
