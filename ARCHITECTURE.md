@@ -2566,8 +2566,10 @@ opencode <name> off`, #1463 P4); the user's plugin tools stay allowed (the issue
 **Denied tools** (`DENIED_TOOLS`), which also leave the prompt (about 9K to 3.5K tokens, read on
 every request): `question` (nobody answers headless), `execute` and `opencode_*` (they move the
 session or remove worktrees; denying `execute` makes the `opencode_*` tools direct, so both),
-`subagent` (a second model on the GPU behind the accounting), `*worktree*`, `websearch`,
-`webfetch`, `experimental_image_generate`. OpenCode 2.3 still lists `opencode_worktree_remove` with them denied; the rule refuses the call.
+`subagent` (a second model on the GPU behind the accounting), `classify` (it sends its text to the first
+decision model OpenCode finds, at any provider, past the role and the day cap; listed to every agent on
+2.5.1 and 2.6.7, until 2026-12-28), `*worktree*`, `websearch`, `webfetch`, `experimental_image_generate`,
+`experimental_video_generate` (`generate_image` and `generate_video` since; OpenCode reads a rule's old name as the new one). OpenCode 2.3 still lists `opencode_worktree_remove` with them denied; the rule refuses the call.
 
 **Commands, an allowlist** (`context.shell_rules`). OpenCode checks each simple command of a line
 (pipes, `&&`, loops, `$(…)`) by its raw text; patterns are anchored, `*` matches anything (spaces
@@ -3786,9 +3788,10 @@ which the file dropped (CI's newest OpenCode, 2026-11-30); a key an OpenCode doe
 ignores. A V2
 `providers.<pid>` beside the layer's V1 `provider.<pid>` would replace it whole, keyhole options
 and all (`normalize.ts` `mergeMaps`), and the request went out with no key. On OpenCode 2.3.0,
-2.3.2, 2.4.1 and 2.4.3, `api model.list` then prints the entry field for field as the user's OpenCode does
+2.3.2, 2.4.1, 2.4.3 and 2.6.7, `api model.list` then prints the entry field for field as the user's OpenCode does
 (`RealOpenCodeAPI`), but for its `limit`, which is the capped window and output the task plans to
-(`models.api_limits`, #1017), and a model the binary lacks runs. `catalog_doc` returns None, and the
+(`models.api_limits`, #1017), and 2.6's `experimental.defaultVariant` (the provider's default effort, read off
+the `reasoning` the file leaves out; 2.6.7 puts it in no request), and a model the binary lacks runs. `catalog_doc` returns None, and the
 bundled catalog stays, for a model that isn't the catalog's (a config entry, an Ollama cloud
 model), an alias (its id isn't its provider's), or one with headers or a body of its own or a
 variant's, which the v2 file or a V1 variant can't carry. A model with no keyhole (a keyless free
@@ -20262,12 +20265,14 @@ WSL2's Debian on a Windows runner via `scripts/ci-wsl.sh` (dash as `/bin/sh`, no
 action), `PLATFORM_TESTS` passed in through `WSLENV` and sudo's `--preserve-env`; without it the script runs the suite,
 `scripts/suite.sh ${WB_TEST_SHARD:-1/1} 4`. Not required, but a release waits for a green nightly
 on its commit (`docs/release-checklist.md`; the 2026-11-19 audit: macOS failed unseen, nothing ran WSL).
-Its last job, `retry-failed` (first attempt only, and only when a job failed or was cancelled in a run that wasn't), starts
-`nightly-retry.yml` (`workflow_dispatch`, `run_id`), which waits for the run to end and asks GitHub to re-run its failed
-jobs once; the re-run is attempt 2, where `retry-failed` is skipped: never a loop. The owner prefers green over chasing one-off
+Its last job, `retry-failed`, starts `nightly-retry.yml` (`workflow_dispatch`, `run_id`), which waits for the run to end
+and asks GitHub to re-run its failed jobs: once for a job that failed or timed out, and up to attempt 4 for one GitHub never gave a
+machine (its annotation says `not acquired by Runner`). A run cancelled by hand asks nothing. It runs under `always()`: a job
+never started counts as cancelled, so `!cancelled()` skipped it on the red nights of 2026-12-17 to 28, each a macOS job
+with no machine. The owner prefers green over chasing one-off
 flakes ("i cant afford you fixing nightly jobs for hours every single night", 2026-12-05), and allows no flaky tests (2026-12-05):
 a test that flakes twice, a `Flaky test` warning or red then green on one commit, is made deterministic or
-deleted the same day (CLAUDE.md); until then only jobs GitHub never gave a machine were retried (macOS arm64 at capacity, 2026-12-04). The event
+deleted the same day (CLAUDE.md). The event
 policy needs nothing new: `workflow_dispatch` is allowed.
 `macos-sandbox.yml` (`workflow_dispatch`, and a push to any branch but main that touches `workbench/lane.py`,
 `workbench/mcp_shim.py`, `tests/seatbelt_probe.py` or the workflow, since GitHub dispatches only a workflow main has;
@@ -20519,7 +20524,7 @@ Python twin, the goldens read through Bun) and `Checker`, which breaks a copy of
 a hand copy of a table or a phase set back in `register.tsx` or `tasks.ts`, a `require`, `.mts`, `.cts`, `.cjs` or `.jsx`
 importer of the kernel and a host file taking `core.ts`'s untyped record among them); `test_workflows.py` (the merge gate in plain text: every action pinned to a commit with its version,
 every workflow its own permissions, `check` never path-filtered and required from GitHub Actions, green only when every
-`suite` shard, `mod`, `kernel` and `opencode-plugin` are, the `kernel` job's steps in order, the `opencode-plugin` job's (#1328: OpenCode, then `patches.PLUGIN_TESTS`' two), the macOS nightly's kernel `check` after its tests and `opencode.yml`'s Bun goldens, the nightly's `macos` and `wsl` running only `PLATFORM_TESTS` (each name loads), its `retry-failed` once, the shards dealing each test once, a console line said with no state directory of a test's own failing that test by name, the ruleset without bypass, the plugin without
+`suite` shard, `mod`, `kernel` and `opencode-plugin` are, the `kernel` job's steps in order, the `opencode-plugin` job's (#1328: OpenCode, then `patches.PLUGIN_TESTS`' two), the macOS nightly's kernel `check` after its tests and `opencode.yml`'s Bun goldens, the nightly's `macos` and `wsl` running only `PLATFORM_TESTS` (each name loads), its `retry-failed` run against a fake `gh`, the shards dealing each test once, a console line said with no state directory of a test's own failing that test by name, the ruleset without bypass, the plugin without
 `version`, `owner-merge.yml` approving only the owner's pull requests without running their code); `test_docs.py`
 (every command and flag in *Every `wb` command*, every module in CLAUDE.md's layout, every `WB_*` variable in CLAUDE.md,
 CLAUDE.md under 25,000 characters; since #1288 the README naming the web app's settings and stats and its chat, no Settings or Stats tab in the README or the skill, the terminal primary in the skill, driving.md and here, and

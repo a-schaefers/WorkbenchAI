@@ -2084,7 +2084,8 @@ def catalog_doc(m: Model) -> dict | None:
     the user's OpenCode lists (#1015). `reasoning` is left unsupported, so the file makes no
     variants of its own: the entry's variants go in the layer (catalog_variants), as V1
     `provider.<p>.models.<m>.variants`, which OpenCode 2.3.0 and 2.3.2 read back into exactly
-    what model.list printed (RealOpenCodeAPI). A V2 `providers.<p>` beside the layer's V1
+    what model.list printed (RealOpenCodeAPI), but for 2.6's `experimental.defaultVariant`, the
+    provider's default effort, which 2.6.7 reads off `reasoning` and puts in no request. A V2 `providers.<p>` beside the layer's V1
     `provider.<p>` would replace it whole, the keyhole's options with it (normalize.ts
     `mergeMaps`), and a request went out with no key. None for a model that isn't the
     catalog's (a config entry, an Ollama cloud model) or can't be rebuilt: headers or a body of
