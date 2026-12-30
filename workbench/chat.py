@@ -1966,7 +1966,7 @@ def snapshot(drv: dict | None = None, delegate: str | None = None, flag: bool = 
     # and its rows were drawn as an ordinary conversation's, with live links
     rows, lst = thread(stamps=True, keep=(lambda r: row_thread(r) not in hidden) if hidden else None), listener()
     boxes = sandbox_ids(roster)  # the ones this caller sees
-    shown = _shown([t for t in roster if t["live"]]) or (bool(boxes) and any(row_thread(r) in boxes for r in rows))
+    shown = _shown([t for t in roster if t["live"]], lst) or (bool(boxes) and any(row_thread(r) in boxes for r in rows))
     if not shown:
         rows = [unstamped(r) for r in rows]  # thread(stamps=False)'s rows, as before threads
     tasks = open_tasks(shown)
@@ -3971,7 +3971,26 @@ def threads(live: bool = True) -> list[dict]:
                     older, t = sorted((newest[k], t), key=lambda x: x.get("ts") or 0)
                     older["live"] = False
                 newest[k] = t
+        # with another conversation to write to, one whose session took a message and never began on it
+        if sum(bool(t["live"]) for t in out) > 1 and _unanswering(lst := lst or listener()):
+            for t in out:
+                if t["live"] and t["driver"] == "claude" and _listens_in(t, lst):
+                    t["live"] = False
     return out
+
+
+def _unanswering(lst: dict | None) -> bool:
+    """Whether listener ``lst``, a Claude Code, claimed a message over CLAIM_STALE ago and still has
+    no receipt for it while it runs no turn and says no dialog waits: one at Claude Code's own
+    "This session belongs to another account" screen takes a prompt and never runs it, and the page
+    lit it green with the message at "Delivered" (the owner's report, 2026-12-30). Its receipt, the
+    message's Withdraw or its expiry ends this."""
+    if not lst or lst.get("tool") in ("opencode", "agy") or lst.get("busy") or _waiting_fact(lst) or not lst.get("session"):
+        return False
+    claims, now = store.read_json(chat_dir() / "claims.json", {}) or {}, store.now()
+    late = [i for i, c in claims.items() if isinstance(c, dict) and c.get("by") == lst["session"]
+            and now - (c.get("ts") or 0) > CLAIM_STALE]
+    return bool(late) and any(i in open_work()["messages"] for i in late)
 
 
 def _thread_live(t: dict, lst: dict | None) -> bool:
@@ -4027,18 +4046,33 @@ def live_threads() -> list[dict]:
 
 def threads_shown() -> bool:
     """Whether the API serves the threads' stamps: while two or more threads can take a message,
-    or one that wb runs headless (_shown). With at most one (one session, the GPU-only user's case)
-    every reply reads byte for byte as it did before threads, `thread` and the tasks' `repo` left
-    out (the GPU-only guarantee, #1694)."""
-    return _shown(live_threads())
+    one that wb runs headless, or one alone while another process listens (_shown). With one
+    session (the GPU-only user's case) every reply reads byte for byte as it did before threads,
+    `thread` and the tasks' `repo` left out (the GPU-only guarantee, #1694)."""
+    live = live_threads()
+    return _shown(live, listener() if len(live) == 1 else None)
 
 
-def _shown(live: list[dict]) -> bool:
+def _shown(live: list[dict], lst: dict | None = None) -> bool:
     """Whether the threads' stamps and list are served, with ``live`` the threads that can take a
     message: two or more, or one wb runs headless (#1713: a conversation the user started from the
     page, or an agent's, #1710, runs in no terminal, so the page's list is the one place it shows,
-    with its resume and spend). A GPU-only user has none of those: the guarantee holds."""
-    return len(live) >= 2 or any(dispatched(t) for t in live)
+    with its resume and spend). A GPU-only user has none of those: the guarantee holds.
+    Or one, while ``lst``, the listener's claim, is another process's (_listens_elsewhere)."""
+    return len(live) >= 2 or any(dispatched(t) for t in live) or (len(live) == 1 and _listens_elsewhere(live[0], lst))
+
+
+def _listens_elsewhere(t: dict, lst: dict | None) -> bool:
+    """Whether listener claim ``lst`` is held on this machine by another process than live thread
+    ``t``'s host. A Claude Code whose conversation a `claude --resume` in a second terminal took,
+    and stood by as it quit, keeps its claim with no thread of its own: the one live thread left
+    was OpenCode's, so the list went and every message went to that Claude Code, signed out, and
+    stayed "Delivered" (the owner's report, 2026-12-30). The same process under another session is
+    a conversation moving (a /new before it registers), never this."""
+    if not lst or lst.get("machine") not in (None, store.machine()) or store.other_pidns(lst) or _listens_in(t, lst):
+        return False
+    host = lst.get("pid") if lst.get("tool") in ("opencode", "agy") else lst.get("parent")
+    return isinstance(host, int) and host != t.get("pid")
 
 
 def unstamped(row: dict) -> dict:

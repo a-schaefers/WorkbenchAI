@@ -2600,6 +2600,31 @@ async function run(engine: string, device?: string) {
         && (!desktop || !(await page.textContent('#tasks') || '').includes('Plain work')))
     }
   })
+  await check('with one conversation left while a stood-by session still listens, the list stays and All sends to that one (2026-12-30)', async () => {
+    const procs: ChildProcess[] = [], live = () => { const p = spawn('sleep', ['600'], { stdio: 'ignore' }); procs.push(p); return p.pid! }
+    const threadsFile = join(home, 'state/chat/threads.jsonl'), repo = join(home, 'threads-repo'), listener = join(home, 'state/chat/listener.json')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    const row = (kind: string, id: string, title: string, pid: number, events: number) => appendFileSync(threadsFile, JSON.stringify({ kind,
+      thread: 'claude:' + id, driver: 'claude', session: id, pid, events, cwd: repo, repo, title, ts: Date.now() / 1000 }) + '\n')
+    try {
+      const old = live(), events = live()
+      row('open', 'e2e-old', 'Old work', old, events)
+      wb('chat', 'reply', '--text', 'Old work asks.', '--thread', 'claude:e2e-old')
+      row('standby', 'e2e-old', 'Old work', old, events)
+      row('open', 'e2e-here', 'Here work', live(), live())
+      writeFileSync(listener, JSON.stringify({ session: 'k-old', cwd: '/old-repo', pid: events, parent: old, busy: false }))
+      await until(async () => await page.locator('#th-list .th[data-thread="claude:e2e-here"]').isVisible())
+      await until(async () => (await page.textContent('#presence-text'))!.includes('threads-repo'))
+      await page.fill('#input', 'to the one here')
+      await page.click('#send')
+      await until(() => messages().find(m => m.text === 'to the one here')?.thread === 'claude:e2e-here')
+    } finally {
+      for (const p of procs.splice(0)) p.kill()
+      rmSync(threadsFile, { force: true })
+      writeFileSync(listener, '{}')
+      await page.evaluate(() => { location.hash = 'chat' })
+    }
+  })
   await check('a message from a conversation\'s own view goes to it; from All the box asks which; one not read can be withdrawn; a gone one\'s view says it can\'t take one (#1704)', async () => {
     const procs: ChildProcess[] = [], live = () => { const p = spawn('sleep', ['600'], { stdio: 'ignore' }); procs.push(p); return p.pid! }
     const threadsFile = join(home, 'state/chat/threads.jsonl'), repo = join(home, 'threads-repo')

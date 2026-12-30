@@ -433,7 +433,8 @@
     return threadDriverName(by) || (by.startsWith('ses_') ? DRIVER_NAMES['opencode']! : '')
   }
   function driverName() {
-    const open = openThread()  // the conversation shown, over any other session listening
+    // the conversation shown, over any other session listening; else the only one that can take a message
+    const open = openThread() || soleThread()?.thread
     if (open) { const w = threadDriverName(open); if (w) return w }
     const l = state.listener
     if (l) return nameOf(l.driver) || (l.tool && DRIVER_NAMES[l.tool]) || 'Claude'
@@ -1007,10 +1008,18 @@
   // no host delivers, where after the state it went to the one listener (the review of #1795)
   const WAIT = '\u0000wait'
   const toFields = (to: string) => to === WAIT ? { wait: true, tab: TAB, ...(thView ? { view: thView } : {}) } : to ? { thread: to } : {}
+  // the one conversation that can take a message, while the session listening is none of the list's:
+  // a Claude Code whose conversation another terminal took and left still held the listener's claim,
+  // and every message went to it, never read (the owner's report, 2026-12-30). No question to ask then
+  function soleThread(): ChatThread | null {
+    const can = (state.threads || []).filter(th => th.live), th = can.length === 1 ? can[0]! : null
+    return th && state.listener && !th.listens && !th.headless && !th.profile ? th : null
+  }
   function destFor(view: string, pref: string): string | null {
     if (!threadsOn()) return ''
     const open = view && threadOf(view) ? view : ''
     if (open) return liveThread(open) ? open : null
+    if (!pref) return soleThread()?.thread ?? null
     return liveThread(pref) ? pref : null
   }
   const sendTo = (pref = ''): string | null => live ? destFor(openThread(), pref) : WAIT
@@ -1574,9 +1583,12 @@
 
   function drawPresence() {
     const l = state.listener
-    const where = l ? l.cwd.replace(/^\/home\/[^/]+/, '~') : ''
-    const waits = !!l && !!state.driver && state.driver.state === 'waiting'
-    presence.className = 'presence ' + (live && !reachable ? 'down' : !l ? 'away' : waits ? 'waiting' : l.busy ? 'working' : 'listening')
+    // the only conversation that can take a message, named over the session that listens elsewhere
+    const sole = soleThread()
+    const where = sole ? sole.repo.replace(/^\/home\/[^/]+/, '~') || sole.title : l ? l.cwd.replace(/^\/home\/[^/]+/, '~') : ''
+    const waits = sole ? sole.status === 'terminal' : !!l && !!state.driver && state.driver.state === 'waiting'
+    const busy = sole ? sole.status === 'working' : !!l && l.busy
+    presence.className = 'presence ' + (live && !reachable ? 'down' : !l ? 'away' : waits ? 'waiting' : busy ? 'working' : 'listening')
     // each state a plain sentence, the driver by name (#103: a notification opened on "Claude";
     // #1319), never jargon fragments: it read "no session listening · messages wait" (the owner's
     // unslop request, 2026-12-04)
@@ -1586,7 +1598,7 @@
       // in the server's own words (story.py state.none)
       : !reachable ? t("Can't reach the computer: messages wait")
       : !l ? t('No session is listening: messages wait')
-      : waits ? t('{who} is waiting for you in the terminal', { who }) : l.busy ? t('{who} is working in {where}', { who, where })
+      : waits ? t('{who} is waiting for you in the terminal', { who }) : busy ? t('{who} is working in {where}', { who, where })
       : t('{who} is listening in {where}', { who, where })
     drawState()
   }
@@ -1637,7 +1649,7 @@
   // element with `data-story="<key>"` says that sentence for the driver listening (else the last
   // that wrote, else any driver), its `code` spans as code
   function driverKind() {
-    const open = openThread()  // the conversation shown: its story, not another session's
+    const open = openThread() || soleThread()?.thread  // the conversation shown: its story, not another session's
     if (open) {
       const raw = threadOf(open)?.driver || open.split(':')[0] || ''
       if (STORY_KIND[raw]) return STORY_KIND[raw]!
