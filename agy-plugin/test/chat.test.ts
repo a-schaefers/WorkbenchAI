@@ -925,6 +925,10 @@ test('the page names an Antigravity conversation its own driver: a UUID receipt 
   const kindFrom = page.indexOf('function driverKind()'), kindTo = page.indexOf('function storyInto(')
   expect(kindFrom).toBeGreaterThan(0)
   expect(kindTo).toBeGreaterThan(kindFrom)
+  // the one conversation left while another session listens (2026-12-30), which both read
+  const soleFrom = page.indexOf('function soleThread()'), soleTo = page.indexOf('function destFor(')
+  expect(soleFrom).toBeGreaterThan(0)
+  expect(soleTo).toBeGreaterThan(soleFrom)
   const uuid = 'e9ea867b-6bdf-4ffc-aaf3-8da4aef2d7a8', AGY = 'agy:' + uuid, PL = 'claude:cc-1'
   const threads = [
     { thread: PL, title: 'cc-wb', repo: '/home/u/wb', driver: 'claude' },
@@ -937,7 +941,7 @@ test('the page names an Antigravity conversation its own driver: a UUID receipt 
     const openThread = () => (open && threadOf(open) ? open : '')
     const STORY_DRIVERS = { 'claude-code': { who: 'Claude' }, opencode: { who: 'OpenCode' }, agy: { who: 'Antigravity' }, any: { who: 'Claude or OpenCode' } }
     const fn = new Function('state', 'threadOf', 'openThread', 'STORY_DRIVERS', 't',
-      page.slice(from, to) + '\n' + page.slice(kindFrom, kindTo)
+      page.slice(from, to) + '\n' + page.slice(kindFrom, kindTo) + '\n' + page.slice(soleFrom, soleTo)
       + '\nreturn { threadDriverName, driverName, readBy, driverKind }')
     return fn(state, threadOf, openThread, STORY_DRIVERS, (s: string) => s) as {
       threadDriverName(id?: string): string; driverName(): string; readBy(m: unknown): string; driverKind(): string }
@@ -976,7 +980,7 @@ test('the page names an Antigravity conversation its own driver: a UUID receipt 
     const STORY_DRIVERS = { 'claude-code': { who: 'Claude' }, opencode: { who: 'OpenCode' }, agy: { who: 'Antigravity' }, any: { who: 'Claude or OpenCode' } }
     const draws: string[] = []
     const fn = new Function('state', 'threadOf', 'openThread', 'STORY_DRIVERS', 'drawTasks', 'drawStory',
-      page.slice(from, to) + '\n' + page.slice(kindFrom, kindTo) + '\n' + page.slice(depFrom, depTo)
+      page.slice(from, to) + '\n' + page.slice(kindFrom, kindTo) + '\n' + page.slice(soleFrom, soleTo) + '\n' + page.slice(depFrom, depTo)
       + '\nreturn { driverKind, drawOpenDependent }')
     return { state, draws, r: fn(state, threadOf, openThread, STORY_DRIVERS, () => draws.push('tasks'), () => draws.push('story')) as {
       driverKind(): string; drawOpenDependent(): void } }
