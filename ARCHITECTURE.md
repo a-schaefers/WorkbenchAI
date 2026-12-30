@@ -11765,6 +11765,9 @@ runs under (`store._lineage`, as a beat's), so no caller registers another's con
 
 **Live means it can take a message now** (`chat._thread_live`). Claude Code: the thread is `on`
 (no `standby` since), its process runs (pid and start), and so does its `wb events` child.
+Beside another live thread, the listener's is not live once a message it claimed has waited
+`CLAIM_STALE` (120 s) with no receipt, no turn running and no dialog said (`chat._unanswering`, 2026-12-30: a
+Claude Code at its own "This session belongs to another account" screen took prompts and ran none).
 OpenCode: its server runs and holds the listener's claim for the session, or its fresh beat marks
 the session `shown`: a TUI said it within `SHOWN_NOW_MS` (12.5 s, one say's repeat and slack, never
 before a sleep), and no other session has arrived on a screen since (`ChatLane.onScreen`), so one
@@ -11774,7 +11777,11 @@ only on a change). #1696's 30 s window (`showing`) is the claim's alone: by it a
 had left read as shown 30 s more, and every session for 30 s after a wake (the review of #1702). Another machine's thread can't be judged here and is not live, so a
 shared state directory never turns two machines' single threads into two.
 `chat.live_threads`, `chat.threads_shown` (two or more live, or one wb runs headless: `chat._shown`,
-#1713, as no terminal shows that one and the page's list is where its resume and spend are).
+#1713, as no terminal shows that one and the page's list is where its resume and spend are; or one
+while another process on this machine holds the listener's claim, `chat._listens_elsewhere`, 2026-12-30:
+a Claude Code whose conversation a `claude --resume` in a second terminal took and stood by keeps
+its claim with no live thread, the list went, and every message went to it instead of the one live
+OpenCode conversation).
 
 **Stamps.** A row carries `thread` when its writer has one (`chat.stamp`: a host's `--thread`,
 else `chat.writer_thread`: Claude Code's Bash by `CLAUDE_CODE_SESSION_ID`, else its process's
@@ -12440,7 +12447,8 @@ The legacy routing is untouched: listener.json's claim, `answersTo`, `HANDOFF_MS
 `tests/fixtures/chat_gpu_only.json`, the replies of the wb before threads to the same exchange)
 and the mod's `#1702` tests (a stamped row's handoff). `wb status` says nothing of threads.
 
-**The page's list** (#1703, 2026-12-03). With two or more live threads, or one wb runs headless (#1713), `GET /api/state` (and the
+**The page's list** (#1703, 2026-12-03). With two or more live threads, one wb runs headless (#1713), or one
+while another process listens (`chat._listens_elsewhere`; the page's `soleThread`: All sends to it without asking, and the header and the box name it), `GET /api/state` (and the
 stream) adds `threads` (`chat.thread_list`): `[{thread, title, repo, driver, status, live,
 listens?, muted?, resume?, headless?, spend_usd?, profile?}]` (`resume` every one's but a sandboxed one's, *The way back*; `headless`
 and `spend_usd` a headless conversation's, *Headless threads*; `profile` a sandboxed one's, only to a

@@ -312,6 +312,50 @@ class Threads(Base):
         got = {t["thread"]: (t["status"], t.get("listens")) for t in chat.snapshot()["threads"]}
         self.assertEqual(got, {"claude:d1": ("you", True), "claude:s3": ("you", None), "claude:a1": ("gone", None)})
 
+    def test_one_live_conversation_stays_listed_while_a_stood_by_process_still_holds_the_claim(self):
+        # the owner's report, 2026-12-30: `claude --resume` in a second terminal took the
+        # conversation and quit; the first Claude Code, signed out, still listened, the list went,
+        # and what was meant for OpenCode went to it and stayed "Delivered"
+        old, ev, second = self.proc(), self.proc(), self.proc()
+        self.claude("s1", pid=old, events=ev)
+        chat.send("from the first", "claude", thread="claude:s1")
+        store.write_json(chat.chat_dir() / "listener.json", {"session": "k", "cwd": "/r", "pid": ev, "parent": old})
+        self.assertNotIn("threads", chat.snapshot())                            # one, and it listens: as before
+        chat.thread_register("opencode", "ses_a", ME)
+        self.beat({"ses_a": {"shown": True}})
+        self.claude("s1", pid=second, events=self.proc())
+        chat.thread_mark("standby", "claude", "s1", second)
+        got = {t["thread"]: (t["live"], t.get("listens")) for t in chat.snapshot()["threads"]}
+        self.assertEqual(got, {"opencode:ses_a": (True, None), "claude:s1": (False, None)})
+        self.assertTrue(chat.threads_shown())
+        store.write_json(chat.chat_dir() / "listener.json", {                   # the same server, another session: /new
+            "session": "ses_b", "tool": "opencode", "pid": ME, "start": models._started(ME), "machine": store.machine(), "cwd": "/p"})
+        self.assertFalse(chat.threads_shown())
+
+    def test_a_listener_that_took_a_message_and_never_began_on_it_is_not_live_beside_another_conversation(self):
+        # the owner's report, 2026-12-30: a Claude Code at its "belongs to another account" screen
+        # took a message, never ran it, and stayed lit as one that can take the next
+        old, ev = self.proc(), self.proc()
+        self.claude("s1", pid=old, events=ev)
+        claim = {"session": "k", "cwd": "/r", "pid": ev, "parent": old, "busy": False}
+        store.write_json(chat.chat_dir() / "listener.json", claim)
+        chat.thread_register("opencode", "ses_a", ME)
+        self.beat({"ses_a": {"shown": True}})
+        live = lambda: {t["thread"] for t in chat.live_threads()}  # noqa: E731
+        both = {"claude:s1", "opencode:ses_a"}
+        m = chat.send("hello?", "user")["id"]
+        self.assertTrue(chat.claim(m, "k"))
+        self.assertEqual(live(), both)                                          # just taken
+        claims = chat.chat_dir() / "claims.json"
+        store.write_json(claims, {m: {"by": "k", "ts": store.now() - chat.CLAIM_STALE - 1}})
+        self.assertEqual(live(), {"opencode:ses_a"})
+        self.assertIn("threads", chat.snapshot())                               # the list stays, with the other
+        store.write_json(chat.chat_dir() / "listener.json", {**claim, "busy": True})
+        self.assertEqual(live(), both)                                          # a long turn: read when it ends
+        store.write_json(chat.chat_dir() / "listener.json", claim)
+        chat.ack(m, "k", thread="claude:s1")
+        self.assertEqual(live(), both)                                          # it began on it
+
     def test_the_push_reads_the_newest_row_no_page_showed_while_the_page_lists_conversations(self):
         # the review of #1703 (2026-12-03): the page open on B reports only B's rows seen, so the
         # newest row was B's, read, while the push was for A's
